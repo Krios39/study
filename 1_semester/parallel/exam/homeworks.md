@@ -5,6 +5,7 @@
 Машины, которые встречаются в отчётах:
 - **laptop** — Intel Core Ultra 7 265U, гибридный CPU (2 P-cores + 8 E-cores + 2 LP E-cores, 14 threads, класс 15 W), Windows 11 / WSL 2 (видно 7 cores × 2 threads).
 - **server** `parcomp2026` — VM на AMD EPYC 7742, 64 одинаковых vCPU.
+- **cluster** UT HPC `rocket` — SLURM 25.11.7, partition `amd`, узлы artemis* (AMD EPYC 7763) и ares* (AMD EPYC 7702), 256 logical CPUs на узел; общий production-кластер, считать на login node запрещено.
 
 ---
 
@@ -271,6 +272,153 @@
 - Weak scaling: работа на процесс постоянна, идеал — постоянное время; на практике ломают рост итераций и рост стоимости итерации (halo, bandwidth). Strong scaling при фиксированной декомпозиции итерации не меняет.
 - Лучшая сходимость ≠ меньшее время: coarse space добавляет setup и работу на итерацию.
 - Overlap (halo) делает локальные задачи неравными: угол/край/внутренний subdomain.
+
+---
+
+## HW 10 — Ring matmul на кластере rocket (SLURM): strong/weak scaling, 1 узел vs K узлов
+
+Отчёт: [../hw10/report.html](../hw10/report.html)
+Лекции: 04 analytical modelling (speedup, efficiency, Amdahl, scaled efficiency / weak scaling); 10 benchmarks & programming models (message passing на кластере); 07 (1D ring из HW7).
+
+**Задачи и что сделано** (cluster rocket; openmpi/4.1.0, py-mpi4py/3.1.4, py-numpy/1.23.5, Python 3.9.12; `OMP/OPENBLAS/MKL_NUM_THREADS=1`; 1 проверенный warm-up + 3 timed runs, median; время = `MPI.Wtime()` после Barrier, max по rank, включая финальный `Gather` C)
+- Программа — non-blocking ring matmul из HW 7.2 без изменений. Почему не manager-worker из HW9: там rank 0 не считает, и на P = 1 программа вообще не запускается → T₁ не определено.
+- Окружение: указанного в задании py-mpi4py/3.1.2 на rocket нет; 3.1.3 собран под mpich, 3.1.4 — под openmpi/4.1.0. NumPy грузить явно: default py-numpy переключает Python на 3.10 и ломает mpi4py (ImportError в первом test job). Даже маленький тест — через SLURM (partition `testing`), не на login node.
+- Корректность: Freivalds test ‖Cx − A(Bx)‖ ≤ 10⁻¹⁰‖A(Bx)‖ за O(N²) — работает и для N = 9216; все 16 запусков check OK.
+- 10.1/10.2 Strong scaling: N = 7200 (делится на 1, 4, 9, 16, 25, 36), один узел, `--exclusive`.
+- 10.3 Weak scaling: блок n = 256, N = n·P (256 … 9216), E_S = T₁(n)/T_P(nP, P).
+- Bonus (вариант 2): N = 7200, K = 4, 9, 16 процессов как `-N 1 --ntasks-per-node=K` против `-N K --ntasks-per-node=1`.
+
+**Результаты**
+
+| P | Узел | T, s | S | E | GFLOP/s |
+|---|---|---|---|---|---|
+| 1 | artemis14 (7763) | 14.781 | 1.00 | 1.00 | 50.5 |
+| 4 | ares14 (7702) | 4.099 | 3.61 | 0.90 | 182.1 |
+| 9 | artemis14 (7763) | 2.992 | 4.94 | 0.55 | 249.5 |
+| 16 | ares14 (7702) | 1.235 | 11.97 | 0.75 | 604.4 |
+| 25 | artemis14 (7763) | 1.020 | 14.49 | 0.58 | 731.8 |
+| 36 | artemis16 (7763) | 1.067 | 13.85 | 0.38 | 699.6 |
+
+- До 16 процессов почти линейно, после 25 — насыщение. Каждый процесс гонит по кольцу ~N²·8 байт = 415 MB независимо от P, плюс финальный Gather C (ещё 415 MB) на rank 0. Fit T_P ≈ T₁/P + c даёт c ≈ 0.4–0.7 s — около половины времени при P = 25 и 36 (идеальная вычислительная часть при P = 36 всего 0.41 s).
+- Провал на P = 9 отчасти железо: SLURM поставил P = 4 и 16 на ares14 (EPYC 7702), остальные на artemis (7763) — кривая смешивает две машины; для чистоты нужны `--nodelist`/`--constraint`.
+- Weak scaling: E_S по определению падает до 6·10⁻⁴ — не провал программы: при N = nP работа на процесс 2n³P², т.е. в P² раз больше, чем при P = 1, поэтому E_S ≈ 1/P² даже у идеальной программы. Нормированная E_S·P² держится 0.70–0.88; вычисления на процесс ~n³P² растут быстрее коммуникации ~n²P². Для постоянной работы на процесс нужно N = n·P^(1/3). T₁(256) всего 0.9 ms, 3 повтора совпали в пределах 2.5%.
+- Bonus: K = 4 — K узлов медленнее на 4% (4.099 vs 4.250 s), K = 9 — на 6%, K = 16 — на 79% (1.235 vs 2.206 s, оба на EPYC 7702 — самое чистое сравнение): каждый шаг кольца и Gather идут по сети вместо памяти. В .out видно, что OpenMPI не загрузил `openib` transport (нет libosmcomp.so.3) — межузловой путь, возможно, не самый быстрый.
+
+**Что запомнить к экзамену**
+- SLURM: job script (`#SBATCH` -N, --ntasks-per-node, --cpus-per-task, --exclusive, partition), `sbatch`, `sacct`; modules (`module load`) и их совместимость (mpi4py собран под конкретный MPI и Python).
+- Relative speedup требует, чтобы та же программа работала на P = 1; поэтому выбрано кольцо, а не manager-worker.
+- Strong scaling упирается в часть, не уменьшающуюся с P (в кольце ~N² данных на процесс + Gather на root) — Amdahl в виде T_P = T₁/P + c. Чтобы занять больше ядер, надо растить N.
+- Weak scaling для matmul: правило N = nP не держит работу на процесс постоянной (растёт ∝ P²); нормировать или растить N ∝ P^(1/3).
+- Communication-heavy алгоритм — упаковывать процессы в минимум узлов; разносить по узлам, только если не хватает ядер или памяти.
+- На production-кластере: разные типы узлов, non-exclusive соседи, мало повторов — фиксировать в Limitations; проверять корректность дёшево (Freivalds).
+
+---
+
+## HW 11 — Hadoop MapReduce (Java): WordCount, matrix-vector, WordMedian, combiner
+
+Отчёт: [../hw11/report.html](../hw11/report.html)
+Лекции: 11 MapReduce; 06 design principles (что можно параллелить независимо).
+
+**Задачи и что сделано** (hadoop-mapreduce-examples 2.9.2, Maven, IntelliJ IDEA с Docker run target: image apache/hadoop:2.10.2, Java 1.8.0_212; Hadoop local mode — LocalJobRunner, локальная FS; host laptop, JDK 21 для компиляции)
+- Почему Docker target: Hadoop на Windows требует winutils.exe и Java 8. Parent POM ставит `javac.version` 1.7, которую JDK 21 не умеет → в pom.xml `1.8`. Cyrillic в пути → InvalidPathException в IntelliJ, проект открыт через ASCII junction.
+- Вход: 5 английских книг Project Gutenberg (299–505 KB; с основного сайта HTTP 503, взяты с mirror).
+- 11.1–11.3 Исходный WordCount с log4j (`BasicConfigurator`), exit code 0; токены только по whitespace → «the», «The», «THE», «cat,» — разные ключи.
+- 11.4 Изменён только `map` у `TokenizerMapper`: `toLowerCase(Locale.ROOT)`, сплит по `[^\p{L}\p{N}']+`, апострофы внутри слова сохраняются (don't), по краям удаляются, `’` → `'`, пустые токены не эмитятся; Patterns компилируются один раз на класс.
+- 11.5 `MatrixVector` b = Ax: строка файла `i,A(i,0),A(i,1),...`. Вектор читается в `main` через FileSystem API и кладётся в `conf.set("vector_values", ...)` до `Job.getInstance` (job копирует conf). Mapper в `setup()` парсит вектор один раз на task, `map` считает скалярное произведение → (i, b_i); reducer суммирует (фактически identity). Тест: пример mathinsight (2×3) и 2000×500 в 4 файлах (4 map tasks) против NumPy.
+- Bonus: улучшен `WordMedian` — найдено 5 багов (см. ниже), оригинал сохранён в `original/`.
+- Вопросы про combiner — ответы в отчёте.
+
+**Результаты**
+
+| Counter | Original (11.3) | После 11.4 |
+|---|---|---|
+| Map output records | 337 321 | 340 196 |
+| Combine output records | 60 321 | 33 128 |
+| Shuffle bytes | 867 539 | 460 579 |
+| Distinct words | 41 176 | 17 985 |
+| the | 16 738 | 18 701 |
+
+- Map input records 41 086, 5 splits. Слов стало чуть больше (+2 875 — разрезаются токены вроде `No?--never`), distinct — более чем вдвое меньше; combiner работает лучше: shuffle 868 → 461 KB.
+- Matrix-vector: small — max_abs_error 0, large — 2000 строк, 3.979e-13 (другой порядок суммирования 500 членов в Java и NumPy).
+- WordMedian, баги: (1) при чётном N обе «середины» = N/2, ветка усреднения недостижима → для `a bb` печатает 1 вместо 1.5; (2) `run()` делает `setConf(new Configuration())` → все `-D` игнорируются (`mapreduce.job.reduces=3` давал 1 reducer); (3) читается только `part-r-00000`; (4) `IntWritable`/int → overflow при > 2³¹ слов; (5) неверные аргументы возвращают 0. Исправлено: `getConf()`, чтение всех `part-r-*` через `globStatus` в `TreeMap`, медиана по рангам ⌊(N+1)/2⌋ и ⌊N/2⌋+1, `LongWritable`, exit codes 2/1/0.
+- Проверка медианы: `a bb` 1.5, `a bb ccc` 2, `a a bb bb` 1.5, книги 4 (в т.ч. с 3 reducers, 3 файла слиты); Python-эталон тоже насчитал 337 321 слово.
+- Combiner на книгах: 337 321 → 60 321 records (5.6x), 3.25 MB map output → 0.87 MB shuffle; после 11.4 — 340 196 → 33 128 (10x). Reducer слова «the» получает 5 частичных сумм вместо 18 701 единиц.
+
+**Что запомнить к экзамену**
+- MapReduce: map (k1,v1) → list(k2,v2) → shuffle & sort (группировка по ключу, самая дорогая фаза: local disk + network + merge) → reduce (k2, list(v2)) → (k3,v3). Один input split — один map task; выход reducer отсортирован по ключу.
+- Combiner — необязательная оптимизация, Hadoop может вызвать его 0, 1 или несколько раз. Reducer годится в combiner, только если типы вход = выход = map output и операция коммутативна и ассоциативна (sum, max, min, union), без side effects.
+- Не годятся: average (среднее средних неверно: (1,2) и (3) → 2.25 вместо 2; правильно — эмитить sum и count), median, число distinct, смена типов.
+- Combiner помогает, только когда ключи повторяются внутри map task (в MatrixVector — нет: combine input = output).
+- Что считать «словом» — часть задачи: нормализация ключей уменьшает их число и shuffle.
+- Маленькие side data (вектор) — через Configuration; большие — distributed cache (`job.addCacheFile`). Local mode — не настоящий кластер.
+
+---
+
+## HW 12 — Spark RDD: pi, matrix-vector + speedup на rocket, bank accounts, BlockMatrix
+
+Отчёт: [../hw12/report.html](../hw12/report.html)
+Лекции: 12 Spark (RDD); 04 (Amdahl, speedup); 11 MapReduce (map → groupByKey как map → shuffle → reduce).
+
+**Задачи и что сделано** (local: WSL Ubuntu, OpenJDK 17, Python 3.14, pyspark 4.3.0, `spark-submit` в local mode; cluster rocket: python/openjdk modules, virtualenv с pyspark 4.2.1 — фактически Python 3.10.10, т.к. openjdk перезагружает python)
+- Почему WSL, а не контейнер apache/spark-py: для local mode нужны только Java и pip-пакет pyspark (Spark внутри), те же скрипты без изменений идут на rocket.
+- 12.1 `pi.py` с 10 partitions (1 000 000 точек): «Pi is roughly 3.136200».
+- 12.2 `sparkMatVecMult.py`: `sc.parallelize(A, partitions)` строк A → `map(lambda row: float(np.dot(row, x)))` → `collect()`. x захватывается lambda и сериализуется с функцией в каждый task (для длинного вектора — `sc.broadcast`, раз на executor). Seed 12, проверка `assert_allclose` с `np.matmul` — OK для 10×10 и 32000×1000. Время — от parallelize до конца collect (lazy evaluation).
+- 12.3 На rocket: `local[cores]` из `SLURM_CPUS_PER_TASK`, `*_NUM_THREADS=1`, `--driver-memory 8000M`; отдельный setup job ставит virtualenv один раз, 5 measurement jobs (1, 2, 4, 8, 16 cores) с `--dependency=afterok`. Матрицы 32000×1000 и 128000×1000, 100 partitions, 3 повтора, median.
+- 12.4 Unclaimed bank accounts (12 815 записей): CSV читается DataFrame reader и сразу превращается в RDD 7-tuples, дальше только RDD API: `map (key, balance) → groupByKey → map(balance_stats) → sortByKey`; ключи — city и (city, bank), затем то же с `filter` по году Last_Trans (1993 — больше всего записей, 1015). Ключи strip + upper-case, пустое → `(blank)`. Сверено с pandas.
+- Bonus: matrix-matrix через `pyspark.mllib.linalg.distributed.BlockMatrix`, обе матрицы распределены с самого начала.
+
+**Результаты (12.3, median, s)**
+
+| Cores | 32000×1000 | Speedup | 128000×1000 | Speedup |
+|---|---|---|---|---|
+| 1 (ares2, 7702) | 5.523 | 1.00 | 8.876 | 1.00 |
+| 2 | 2.888 | 1.91 | 7.012 | 1.27 |
+| 4 | 2.255 | 2.45 | 5.499 | 1.61 |
+| 8 | 1.764 | 3.13 | 4.862 | 1.83 |
+| 16 | 1.111 | 4.97 | 3.585 | 2.48 |
+
+- Efficiency на 16 cores 0.31 и 0.15. Fit T(c) = s + p/c по 1 и 16 cores: 32000 строк — s ≈ 0.8 s, p ≈ 4.7 s; 128000 — s ≈ 3.2 s, p ≈ 5.6 s. Serial часть — driver pickle'ит все строки в `parallelize` и принимает b в `collect`; растёт ~4x с матрицей. Parallel часть почти не растёт — это per-task overhead (100 Python workers), не арифметика. Serial fraction ~15% → ~36% → больший размер масштабируется хуже (Amdahl), в отличие от обычных compute-bound задач.
+- Первый запуск всегда медленнее (9.0 vs 5.5 s на 1 core) — старт JVM и Python workers. Baseline 1 core на EPYC 7702, остальные на 7763 (быстрее) → speedups слегка оптимистичны.
+- 12.4: 837 групп по city, 1020 по (city, bank); 1993 — 81 и 113. EDMONTON: 4429 счетов, mean 620.30, max 77 273.87; в 1993 — 361, mean 556.73. `(blank)` city — 3509 счетов. Одна запись malformed (сдвинуты столбцы) — отсекается фильтром года.
+- Bonus: driver параллелит только список индексов блоков (i, j), сами блоки генерируются на executors из seed (seed, matrix id, i, j). `A.multiply(B)` — блочный алгоритм с cogroup по k, оба входа shuffle, ничего не broadcast/collect; в timed части считается только trace (C не собирается). Проверка с NumPy OK на n = 8 и 1200; n = 4000, блок 500 (8×8 блоков), local[4]: 42.7941 s, trace 3 999 475 ≈ n²/4.
+
+**Что запомнить к экзамену**
+- RDD: immutable, partitioned, lazy — transformations (`map`, `filter`, `groupByKey`, `sortByKey`) строят lineage, actions (`collect`, `count`, `sum`) запускают job. Мерить время до конца action.
+- Closures: переменные lambda сериализуются в каждый task; большие read-only данные — `sc.broadcast`.
+- `parallelize` из driver и `collect` в driver — serial bottleneck; данные надо создавать/читать параллельно на executors (как в BlockMatrix-бонусе или из distributed FS).
+- `groupByKey` = shuffle всех значений; для простых агрегатов лучше `reduceByKey`/`aggregateByKey` (combiner-подобная частичная агрегация), но для top-3/min/max всей группы здесь был нужен весь список.
+- Spark speedup: per-task overhead и driver-side сериализация → Amdahl; первый запуск — warm-up (JVM).
+- BlockMatrix multiply: replicate блоков + join по k + сумма — distributed аналог блочного matmul, оба входа shuffle.
+
+---
+
+## HW 13 — Spark DataFrames и GraphFrames на Yelp: запросы, pivot, BFS, motifs, sentiment UDF
+
+Отчёт: [../hw13/report.html](../hw13/report.html)
+Лекции: 13 Distributed DataFrames & graph processing; 12 Spark.
+
+**Задачи и что сделано** (WSL Ubuntu, OpenJDK 17, Python 3.14, pyspark 4.3.0, graphframes-py 0.12.3 + jar `graphframes-spark4_2.13:0.12.3` через `--packages`; local mode; только DataFrame/GraphFrame API, без RDD)
+- Почему WSL: pull образа apache/spark-py падал с network error на Docker Hub CDN (10 попыток). GraphFrames из задания (0.8.1-spark2.4) собран под Scala 2.11/2.12, а Spark 4 — Scala 2.13 → версия 0.12.3, API (`GraphFrame`, `bfs`, `find`) тот же.
+- Spark 4 в ANSI mode: `""` в stars friendship-рёбер + `union` с integer stars review-рёбер → `CAST_INVALID_INPUT`; исправлено typed null.
+- 13.1 Sample A (6 таблиц: business 1524, checkin 1471, photo 21 365, review 1589, tip 244, user 381): top-5 users по числу 5-star reviews (`groupBy("user_id","stars").agg(count)` → filter → join name); средние stars бизнесов с takeout (`attributes.RestaurantsTakeOut == "True"`) и menu photo; pivot city × month средних stars.
+- 13.2/13.3 Sample B: GraphFrame — вершины users и businesses (+ `review_count`), рёбра reviewed (user → business, + `useful`) и friend (exploded friends list). BFS от Eva до business с review_count ≥ 10 по рёбрам `friend OR stars = 5`, maxPathLength 10.
+- 13.4 Motif finding (`g.find`): users с 5★ в двух разных городах; top-5 бизнесов с конфликтными отзывами пар друзей (u1 ≤ 2★, u2 ≥ 4★); top-5 пар не-друзей с наибольшим числом одинаковых оценок (negated terms `!(u1)-[]->(u2); !(u2)-[]->(u1)`, `u1.id < u2.id`). Тип вершин/рёбер в паттерне не задать → всегда filter по `type`/`relationship`.
+- Проверка 13.4: всё пересчитано обычными DataFrame joins без GraphFrames — совпало.
+- Bonus: sentiment UDF по AFINN-111 (2477 слов и фраз, −5…+5): сумма весов, сначала longest match (15 фраз, «does not work» −3); groupBy business → avg sentiment, filter по min reviews, join names; самый негативный отзыв — window `row_number()` по business.
+
+**Результаты**
+- 13.1: top user Eric — 101 пятизвёздочный отзыв (дальше 60, 37, 22, 21). Takeout + menu photo: 52 бизнеса, 60 отзывов, средняя 3.867. Menu photos сначала `distinct` по business_id — иначе отзывы бизнеса с несколькими фото дублируются в join и перевешивают среднее. Pivot: 98 городов × 115 месяцев (2006-12 … 2018-07), почти все ячейки пусты.
+- 13.3: граф 2935 вершин, 130 985 рёбер (как в задании). Кратчайшая длина 2 (Eva → friend → business с 5★), 9 путей; Dallas Beauty Lounge дважды (два разных друга). BFS возвращает все кратчайшие пути.
+- 13.4: один user (Dave) — каждый match встречается дважды (b1/b2 переставлены) → groupBy; в sample только 2 user вообще отзывались в > 1 городе. 54 конфликтные пары друзей, top — Burgh's Pizza & Wing Pub (9). Friendship симметрична (все 3516 рёбер имеют обратное) → ребра u1 → u2 достаточно. Top non-friend pairs — 5, 5, 4, 4, 3 одинаковых оценок.
+- Bonus: mean sentiment растёт со stars (sample B): −0.69 (1★), 4.48, 8.67, 12.49, 12.16 (5★). Sample B, ≥ 10 reviews: худший Wendy's (avg sentiment −2.2, avg stars 1.6); у всей десятки avg stars 1.4–2.8 — текст согласуется с оценками. Sample A: только 6 бизнесов с ≥ 3 reviews.
+
+**Что запомнить к экзамену**
+- DataFrame = распределённая таблица со schema; Catalyst optimizer строит план (быстрее RDD с Python lambdas); операции `select`, `filter`, `groupBy().agg()`, `join`, `pivot`, window functions, UDF.
+- Join с дубликатами ключей размножает строки → перед join делать `distinct`/агрегировать; выбирать только нужные столбцы (конфликт имён `stars`).
+- UDF на Python — black box для оптимизатора и сериализация в Python worker; встроенные функции предпочтительнее.
+- GraphFrames: graph = vertices DataFrame (`id`) + edges DataFrame (`src`, `dst`); `bfs(fromExpr, toExpr, edgeFilter, maxPathLength)` — все кратчайшие пути; `find` motifs = серия self-joins, negated terms = отсутствие ребра; симметричные матчи надо дедуплицировать (`u1.id < u2.id`, groupBy).
+- Проверять граф-запросы эквивалентными DataFrame joins.
+- Несовместимости версий (Scala 2.13, ANSI mode) — типичная практическая проблема Spark-стека; local mode на малых samples ничего не говорит о производительности.
 
 ---
 
@@ -578,5 +726,153 @@ Total = allocation + write A, B + kernel + read C; kernel — по profiling eve
 <summary><b>Q:</b> Weak vs strong scaling в DD Lab: чем отличаются?</summary>
 
 Strong (256×256, фиксированные 4×4 subdomains, 1–16 ranks): итерации не меняются (293 / 122) — ranks меняют исполнение, не метод; 16 ranks — 9.26x (E 0.58) one-level, 8.82x balanced. Weak дополнительно платит за рост итераций при росте числа subdomains. Лучшая сходимость ≠ меньшее время: на 1 subdomain coarse (39 vs 52 итерации) медленнее по setup + solve (0.318 vs 0.305 s).
+
+</details>
+
+### HW 10
+
+<details>
+<summary><b>Q:</b> Почему для замеров на кластере взят ring matmul из HW7, а не manager-worker из HW9?</summary>
+
+В manager-worker rank 0 только раздаёт задачи: из P процессов считают P − 1, и все блоки A и B идут через один процесс. Главное — на P = 1 он вообще не запускается, значит T₁ и relative speedup S = T₁/T_P не определены. Кольцо работает без изменений на P = 1, и non-blocking версия (7.2) в HW7 была самой быстрой или равной.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Strong scaling ring matmul N = 7200 на rocket — результаты и почему насыщение?</summary>
+
+S = 3.61 (P = 4, E 0.90), 11.97 (P = 16, E 0.75), 14.49 (P = 25, E 0.58), 13.85 (P = 36, E 0.38); T₁ = 14.781 s. Каждый процесс гонит по кольцу ~N²·8 байт = 415 MB независимо от P, плюс Gather всего C (ещё 415 MB) на rank 0. Fit T_P ≈ T₁/P + c даёт c ≈ 0.4–0.7 s — около половины времени при P = 25–36. Чтобы занять больше ядер, нужно растить N.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Почему scaled efficiency E_S в HW10 упала до 6·10⁻⁴, и это не провал программы?</summary>
+
+Правило N = nP (n = 256): работа 2N³ = 2n³P³, на процесс 2n³P² — в P² раз больше, чем при P = 1, значит E_S ≈ 1/P² даже у идеальной программы. Нормированная E_S·P² держится 0.70–0.88: вычисления на процесс (~n³P²) растут быстрее коммуникации (~n²P²). Для постоянной работы на процесс в matmul нужно N = n·P^(1/3).
+
+</details>
+
+<details>
+<summary><b>Q:</b> Один узел с K ядрами vs K узлов по одному ядру — что показал bonus?</summary>
+
+N = 7200: K = 4 — K узлов медленнее на 4%, K = 9 — на 6% (крупные блоки, вычисления доминируют), K = 16 — на 79% (1.235 vs 2.206 s, оба на EPYC 7702): каждый шаг кольца и финальный Gather идут по сети, а не через shared memory. Плюс OpenMPI не загрузил `openib` transport. Вывод: communication-heavy алгоритм — паковать процессы в минимум узлов.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Какие практические проблемы кластера всплыли в HW10 и как их учесть?</summary>
+
+Модули: mpi4py 3.1.4 собран под openmpi/4.1.0, default py-numpy переключает Python на 3.10 и ломает mpi4py (ImportError). Считать на login node нельзя — даже тест через SLURM (partition `testing`). SLURM ставил задачи на разные CPU (EPYC 7763 и 7702) — кривая смешивает машины, лечится `--nodelist`/`--constraint`. Multi-node без `--exclusive`, всего 3 повтора. Корректность — дешёвый Freivalds test O(N²) вместо полного эталона.
+
+</details>
+
+### HW 11
+
+<details>
+<summary><b>Q:</b> Почему `IntSumReducer` можно использовать как combiner в WordCount?</summary>
+
+Сложение ассоциативно и коммутативно: сумма частичных сумм по map tasks = сумма всех единиц, порядок и группировка не важны. Типы входа и выхода одинаковы (Text, IntWritable) и равны map output — reducer не отличает исходную 1 от частичной суммы. Hadoop может вызвать combiner 0, 1 или несколько раз, результат от этого не зависит.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Что дал combiner в HW11 в цифрах?</summary>
+
+На 5 книгах: 337 321 map output records → 60 321 после combiner (5.6x), 3.25 MB map output → 0.87 MB shuffle. После нормализации слов (11.4) — 340 196 → 33 128 (10x), shuffle 461 KB. Reducer слова «the» получает 5 частичных сумм (по одной на map task) вместо 18 701 единиц. Меньше shuffle (самая дорогая фаза: disk + network + merge), меньше skew и работы reducer.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Какой reducer нельзя использовать как combiner? Примеры.</summary>
+
+Average: среднее частичных средних неверно при разных размерах групп — (1, 2) и (3) дают 2.25 вместо 2; правильно — эмитить (sum, count) и делить в конце (как WordMean). Median и число distinct — из частичных результатов не вычисляются. Reducer, меняющий типы (пишет Text «the: 18701»), или считающий число значений вместо суммы (100 единиц превратит в 1). Также нельзя с side effects, которые должны выполниться ровно один раз.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Как устроен MatrixVector на Hadoop и как передаётся вектор?</summary>
+
+Каждая строка файла `i,A(i,0),...` — одна строка матрицы. `main` читает вектор через FileSystem API и кладёт строкой в `conf.set("vector_values", ...)` до `Job.getInstance` (job копирует conf). Mapper в `setup()` парсит вектор один раз на task, `map` считает b_i = Σ_j A_ij x_j и эмитит (i, b_i); reducer суммирует (фактически identity). Строки независимы → map полностью параллелен, выход отсортирован по IntWritable key. 2000×500 в 4 файлах — max error 3.979e-13. Для длинных векторов — distributed cache.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Какие баги нашлись в исходном WordMedian?</summary>
+
+(1) При чётном N обе «средние» позиции = N/2, ветка усреднения недостижима → для `a bb` 1 вместо 1.5. (2) `run()` делает `setConf(new Configuration())` — все `-D` игнорируются (reduces=3 давал 1 reducer). (3) Читается только `part-r-00000`. (4) IntWritable/int — overflow после 2³¹ слов. (5) Ошибки аргументов возвращают 0. Исправлено: `getConf()`, чтение всех `part-r-*` в `TreeMap`, медиана по рангам ⌊(N+1)/2⌋ и ⌊N/2⌋+1, long, exit codes 2/1/0. На книгах медиана 4.
+
+</details>
+
+### HW 12
+
+<details>
+<summary><b>Q:</b> Как сделан matrix-vector на Spark RDD и почему время мерится до конца `collect()`?</summary>
+
+`sc.parallelize(A, partitions)` — RDD строк A; `map(lambda row: float(np.dot(row, x)))`; `collect()` возвращает b в порядке строк. x захвачен lambda и сериализуется с функцией в каждый task (для длинного вектора — `sc.broadcast`). Transformations ленивые: до action ничего не считается, поэтому время — от parallelize до конца collect.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Speedup Spark matvec на rocket и почему больший размер масштабируется хуже?</summary>
+
+16 cores: 32000×1000 — 5.523 → 1.111 s (4.97x, E 0.31); 128000×1000 — 8.876 → 3.585 s (2.48x, E 0.15). Fit T = s + p/c: s ≈ 0.8 / 3.2 s, p ≈ 4.7 / 5.6 s. Serial часть — driver pickle'ит все строки в `parallelize` и принимает b в `collect`, растёт с матрицей; parallel часть — per-task overhead 100 Python workers, а не арифметика. Serial fraction ~15% → ~36% — Amdahl. Нужно создавать данные на executors.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Как построен анализ unclaimed bank accounts на RDD?</summary>
+
+CSV через DataFrame reader → сразу RDD 7-tuples. `map (key, balance) → groupByKey → map(balance_stats) → sortByKey`, key — city или (city, bank); balance_stats сортирует группу один раз: count, avg, min, max, top-3 и bottom-3. Год — `filter` по окончанию Last_Trans (1993: 1015 записей). Ключи strip + upper-case, пустые → `(blank)` (3509 счетов без города). 837 / 1020 групп; EDMONTON 4429 счетов, mean 620.30. Сверено с pandas.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Чем BlockMatrix-бонус отличается от 12.2 и как работает `multiply`?</summary>
+
+В 12.2 driver держит всю матрицу и только распределяет её. В бонусе driver параллелит лишь индексы блоков (i, j), блоки генерируются на executors из seed (seed, matrix id, i, j) — A и B целиком нигде не существуют. `A.multiply(B)`: блоки реплицируются к нужным блокам результата, join по k (cogroup), C_ij = Σ_k A_ik B_kj; оба входа shuffle, без broadcast/collect. В timed части — только trace. n = 4000, блок 500, local[4]: 42.79 s.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Почему первый запуск Spark job медленнее и как это учтено?</summary>
+
+Старт JVM и Python workers: на 1 core первый запуск 9.0 s против 5.5 s в последующих. Поэтому 3 повтора и median. Ещё оговорки: 1-core baseline на EPYC 7702, остальные на более быстрых 7763 (speedup слегка оптимистичен), nodes не exclusive, Spark в local mode на одном узле.
+
+</details>
+
+### HW 13
+
+<details>
+<summary><b>Q:</b> Почему перед join с menu photos нужен `distinct` по business_id?</summary>
+
+У бизнеса может быть несколько menu photos: join размножил бы каждый его отзыв столько раз, сколько фото, и бизнес получил бы больший вес в среднем. Также из business выбираются только нужные столбцы, чтобы его собственный `stars` (рейтинг Yelp) не конфликтовал со stars отзывов. Результат: 52 бизнеса, 60 отзывов, средняя 3.867.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Как устроен BFS-запрос в GraphFrames (HW13) и что он вернул?</summary>
+
+`g.bfs(fromExpr="name = 'Eva'", toExpr="type = 'company' AND review_count >= 10", edgeFilter="relationship = 'friend' OR stars = 5", maxPathLength=10)`. edgeFilter применяется к каждому ребру пути; у бизнесов нет исходящих рёбер, значит review — только последнее ребро. BFS возвращает все кратчайшие пути: длина 2 (Eva → друг → бизнес с 5★), 9 путей, Dallas Beauty Lounge дважды через двух друзей. Граф 2935 вершин, 130 985 рёбер.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Как в motif finding найти пары не-друзей и избежать двойного счёта?</summary>
+
+`g.find("(u1)-[r1]->(b); (u2)-[r2]->(b); !(u1)-[]->(u2); !(u2)-[]->(u1)")` — negated terms исключают ребро в любую сторону. Тип в паттерне не задать → filter `b.type = 'company'`, `relationship = 'reviewed'`, `r1.stars = r2.stars`. `u1.id < u2.id` убирает пару пользователя с собой и считает неупорядоченную пару один раз. Аналогично в запросе «два города» каждый match встречается дважды (b1/b2) → groupBy по user.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Как сделаны «конфликтные отзывы пар друзей» и почему одного направления friend-ребра достаточно?</summary>
+
+`(u1)-[r1]->(b); (u2)-[r2]->(b); (u1)-[f]->(u2)` с `f.relationship = 'friend'`, роли фиксированы: u1 ≤ 2★, u2 ≥ 4★ — каждая пара считается один раз на бизнес. Friendship в данных симметрична (все 3516 рёбер имеют обратное), поэтому ребра u1 → u2 хватает. 54 пары, top — Burgh's Pizza & Wing Pub (9). Все результаты 13.4 перепроверены обычными DataFrame joins.
+
+</details>
+
+<details>
+<summary><b>Q:</b> Как работает sentiment UDF в бонусе и согласуется ли он с оценками?</summary>
+
+AFINN-111 (2477 слов и фраз, −5…+5): текст в lowercase, разбит на слова, сумма весов; сначала longest match, чтобы фраза («does not work» −3) не считалась ещё и через свои слова. `F.udf(..., IntegerType())` → столбец sentiment → groupBy business, filter по min reviews, join names; худший отзыв — window `row_number()`. Mean sentiment растёт со stars: −0.69 (1★) … 12.49 (4★), 12.16 (5★); у top-10 худших avg stars 1.4–2.8. Ограничения: отрицание вне фраз («not bad» −3), сарказм, длинные отзывы дают большие |score|.
 
 </details>

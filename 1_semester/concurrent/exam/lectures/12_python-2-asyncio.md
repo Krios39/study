@@ -11,47 +11,65 @@
 ## 1. Определения
 
 - **Asyncio** позволяет использовать **asynchronous programming** с **coroutine-based concurrency** в Python.
+  - EN: *Asyncio allows us to use asynchronous programming with coroutine-based concurrency in Python.*
 - **Coroutines** — общая управляющая конструкция, при которой управление **кооперативно** (cooperatively) передаётся между двумя разными routines **без возврата** из них.
+  - EN: *Coroutines are a general control structure whereby flow control is cooperatively passed between two different routines without returning.*
 - **Synchronous programming** — модель, где операции выполняются **последовательно**: одна за другой (не одновременно). Программа переходит к следующей фазе, только когда предыдущая завершилась и вернула результат.
+  - EN: *Synchronous programming is a programming model where operations take place sequentially. Operations occur one after the other (not at the same time). Once a phase has been completed and an outcome has been returned, the program moves on to the next phase.*
 - **[доп.]** В asynchronous модели операция, которая ждёт (например, I/O), не блокирует программу: пока она ждёт, выполняется другая работа.
 
 ## 2. Зачем нужен asyncio
 
-Асинхронное программирование нужно:
+Асинхронное программирование (asynchronous programming) нужно:
 - в приложениях, которые **слишком долго выполняются**;
+  - EN: *In the application, that takes too much time to execute.*
 - в приложениях с **задержками на input/output**, где ожидание, а не вычисление (no computation);
+  - EN: *In an application that has a delay for input or output operations, no computation.*
 - для задач с **множеством I/O-операций**, которые нужно выполнить одновременно.
+  - EN: *For the tasks that have multiple input or output operations to be executed at once.*
 
 Примеры: **Web Scraping**, **Network Services**.
+
+EN: *Examples: Web Scraping, Network Services.*
 
 **[доп.]** asyncio подходит для **I/O-bound** задач. Для **CPU-bound** задач он не ускоряет работу: всё выполняется в одном потоке, и долгое вычисление блокирует остальные coroutines (здесь нужен multiprocessing).
 
 ## 3. Parallelism vs. Concurrency
 
 - **Parallelism** — выполнение **нескольких операций одновременно** (at a time).
+  - EN: *Parallelism involves performing multiple operations at a time.*
 - **Concurrency** — несколько задач выполняются **с перекрытием во времени** (overlapping manner).
+  - EN: *Concurrency involves multiple tasks running in an overlapping manner.*
 - **Async** — **single-process** дизайн с **cooperative multitasking**. Это разновидность concurrency, хотя используется **один поток в одном процессе**.
+  - EN: *Async is a single-process design that uses cooperative multitasking. It is somehow of concurrency despite using a single thread in a single process.*
 - Диаграмма на слайде (вложенные круги): **Concurrency** (Threading, Async IO) — внешний круг, **Parallelism** (Multiprocessing) — внутренний. То есть parallelism — частный случай concurrency.
 - **[доп.]** Cooperative multitasking: задача **сама** отдаёт управление (в точке `await`). В отличие от preemptive multitasking потоков ОС, где планировщик прерывает поток в любой момент. Поэтому между двумя `await` код coroutine выполняется без вмешательства других coroutines.
 
 ## 4. Subroutine vs. Coroutine
 
 - «Routine» и «subroutine» в современном программировании часто означают одно и то же. На слайде: **routine** — программа, **subroutine** — функция в программе. Routine содержит subroutines.
+  - EN: *A "routine" and "subroutine" often refer to the same thing in modern programming. Routine is a program, whereas a subroutine is a function in the program. Routine has subroutines.*
 - **Subroutine** — набор инструкций, который выполняется по требованию, может принимать аргументы и возвращать значение (function, procedure).
+  - EN: *Subroutine is a module of instructions that can be executed on demand and may take arguments and return a value, also called a function or procedure.*
 - **Coroutine** — функция, которую можно **приостановить (suspend) и возобновить (resume)**.
+  - EN: *Coroutine is a function that can be suspended and resumed.*
 - **Coroutines — обобщение subroutines**: в них можно входить, выходить и возобновляться **во многих точках**.
+  - EN: *Coroutines are a more generalized form of subroutines. It can be entered, exited, and resumed at many different points.*
 - **Subroutines** входят в одной точке и выходят в другой.
+  - EN: *Subroutines are entered at one point and exited at another point.*
 
 ## 5. Coroutine в asyncio
 
 ### Определение и coroutine object
 - Coroutine определяется через **`async def`**. Может принимать аргументы и возвращать значение, как функция.
+  - EN: *It can be defined via the "async def" expression. It can take arguments and return a value, just like a function.*
   ```python
   # define a coroutine
   async def custom_coro():
       # ...
   ```
 - **Вызов coroutine-функции создаёт coroutine object**, но **не выполняет** её тело.
+  - EN: *Calling a coroutine function will create a coroutine object. It does not execute the coroutine function.*
   ```python
   # create a coroutine object
   coro = custom_coro()
@@ -60,6 +78,7 @@
 
 ### await
 - Coroutine может выполнить другую coroutine через **`await`**. Это **приостанавливает вызывающую** coroutine и планирует выполнение цели.
+  - EN: *A coroutine can execute another coroutine via the await expression. This suspends the caller and schedules the target for execution.*
   ```python
   # suspend and schedule the target
   await custom_coro()
@@ -68,6 +87,7 @@
 
 ### async for
 - Asynchronous iterator обходят через **`async for`**:
+  - EN: *An asynchronous iterator can be traversed using the "async for" expression.*
   ```python
   # traverse an asynchronous iterator
   async for item in async_iterator:
@@ -77,6 +97,7 @@
 
 ### sleep
 - Текущую задачу приостанавливают через **`asyncio.sleep`**, позволяя выполняться другим задачам:
+  - EN: *Suspending the current task is by using "sleep", allowing other tasks to run.*
   ```python
   # define a coroutine
   async def custom_coro():
@@ -128,9 +149,13 @@ loop.run_until_complete(main())
 ## 6. Event Loop
 
 - **Event loop** — среда выполнения coroutines **в одном потоке**.
+  - EN: *The event loop is an environment for executing coroutines in a single thread.*
 - В event loop выполняются асинхронные **tasks**, **callbacks**, **network IO operations** и **subprocesses**.
+  - EN: *Asynchronous tasks, callbacks, network IO operations, and subprocesses are run in event loops.*
 - Стал популярен благодаря **JavaScript**.
+  - EN: *It has recently become very popular, given their use in JavaScript.*
 - Создание event loop: функция **`asyncio.run()`**, или **`asyncio.get_event_loop()`** в старых версиях Python (на слайде: deprecated in Python 3.10).
+  - EN: *We create an event loop in asyncio applications via the asyncio.run() function, or asyncio.get_event_loop() in old version of python (deprecated in Python 3.10).*
   ```python
   # create and access a new asyncio event loop
   loop = asyncio.new_event_loop()
@@ -146,10 +171,15 @@ loop.run_until_complete(main())
 
 ### Что такое Task
 - **Task** — объект, который **планирует и независимо выполняет** asyncio coroutine.
+  - EN: *A Task is an object that schedules and independently runs an asyncio coroutine.*
 - Task создаётся **из coroutine** (нужен coroutine object).
+  - EN: *A task is created from a coroutine. It requires a coroutine object.*
 - Task выполняется **независимо**: он запланирован в event loop и выполнится **независимо от того, что происходит в coroutine, которая его создала**.
+  - EN: *A task is executed independently. Consequently, it is scheduled in the asyncio event loop and will execute regardless of what happens in the coroutine that created it.*
 - В этом отличие от прямого выполнения coroutine (`await coro`), завершения которой нужно дождаться.
+  - EN: *It differs from executing a coroutine directly, which must be waited for to complete.*
 - Task — **awaitable**: coroutine может дождаться его завершения через `await`:
+  - EN: *An awaitable task means that a coroutine can wait until it is completed using the await expression.*
   ```python
   # wait for a task to be done
   await task
@@ -157,17 +187,20 @@ loop.run_until_complete(main())
 
 ### Создание Task
 - Task можно создать и запланировать **только внутри coroutine** (`async def`). **[доп.]** Точнее, нужен уже запущенный event loop.
+  - EN: *A Task can only be defined and scheduled within a coroutine using the async def expression.*
   ```python
   # define a coroutine
   async def task_coroutine():
       # ...
   ```
 - Через **`asyncio.create_task()`**:
+  - EN: *A task can be created using the asyncio.create_task() function.*
   ```python
   # create a task from a coroutine
   task = asyncio.create_task(task_coroutine())
   ```
 - Или через текущий event loop и его метод **`create_task()`**:
+  - EN: *We can acquire an instance to the current event loop via the asyncio.get_event_loop() function. The create_task() method can then be used to create a Task instance and schedule it for execution.*
   ```python
   # get the current event loop
   loop = asyncio.get_event_loop()
@@ -179,7 +212,8 @@ loop.run_until_complete(main())
 ## 8. Исключения и отмена Task
 
 ### exception()
-- Необработанное исключение coroutine внутри task получают методом **`exception()`**.
+- Необработанное исключение (unhandled exception) coroutine внутри task получают методом **`exception()`**.
+  - EN: *We can retrieve an unhandled exception in the coroutine wrapped by a task via the exception() method.*
 - Если task был **отменён**, `exception()` выбрасывает **`CancelledError`**:
   ```python
   try:
@@ -189,6 +223,7 @@ loop.run_until_complete(main())
       # task was canceled
   ```
 - Если task **ещё не завершён**, `exception()` выбрасывает **`InvalidStateError`**, его может понадобиться обработать:
+  - EN: *If the task is not yet done, then an InvalidStateError exception is raised when calling the exception() method and may need to be handled.*
   ```python
   try:
       # get the exception raised by a task
@@ -199,7 +234,8 @@ loop.run_until_complete(main())
 - **[доп.]** Если task завершился нормально, `exception()` возвращает `None`. Результат получают через `task.result()` или `await task` (при `await` исключение задачи пробрасывается вызывающему).
 
 ### cancel()
-- Запланированный task отменяют методом **`cancel()`**. Возвращает **True**, если task был отменён, и **False** иначе.
+- Запланированный (scheduled) task отменяют методом **`cancel()`**. Возвращает **True**, если task был отменён, и **False** иначе.
+  - EN: *We can cancel a scheduled task via the cancel() method. The cancel method returns True if the task was canceled, or False otherwise.*
   ```python
   # cancel the task
   was_cancelled = task.cancel()
@@ -257,18 +293,23 @@ main(): cancel_me is cancelled now
 ## 9. Несколько coroutines конкурентно: gather
 
 - Главное преимущество asyncio — можно **выполнять много coroutines конкурентно**.
+  - EN: *One of main benefit of asyncio is that we can run many coroutines concurrently.*
 - Coroutines можно создать группой, сохранить и затем выполнить все одновременно. Для этого **`asyncio.gather()`**: функция **группирует несколько awaitables**.
+  - EN: *It is possible to create these coroutines in a group and then store them, then execute them all at the same time. This can be achieved using the asyncio.gather() function, which allows the caller to group multiple awaitables together.*
 - `gather()` принимает **несколько tasks**, **несколько coroutines** или **смесь** tasks и coroutines:
+  - EN: *gather() function can be used for multiple tasks, multiple coroutines, or a mixture of tasks and coroutines.*
   ```python
   # execute multiple coroutines
   asyncio.gather(coro1(), coro2())
   ```
 - Список **нельзя** передать в `gather` как один аргумент. Его **распаковывают оператором `*`**:
+  - EN: *We cannot create a list or collection of awaitables and provide it to gather. A list of awaitables can be provided by unpacking them into separate expressions using the star operator (*).*
   ```python
   # gather with an unpacked list of awaitables
   asyncio.gather(*[coro1(), coro2()])
   ```
 - `gather()` возвращает **Future**. Созданный Future **автоматически планируется** в event loop. Если вызывающий больше ничего не сделает, группа всё равно выполнится, то есть **не обязательно делать `await`** на Future из `gather()`:
+  - EN: *Once the Future object is created it is scheduled automatically within the event loop. If the caller did nothing else, the scheduled group of awaitables will run. In other words, do not have to await the Future that is returned from gather().*
   ```python
   # get a future that represents multiple awaitables
   group = asyncio.gather(coro1(), coro2())
@@ -277,11 +318,13 @@ main(): cancel_me is cancelled now
   ```
   **[доп.]** Группа выполняется, только пока вызывающий отдаёт управление loop (здесь `await asyncio.sleep(10)`). Без `await` результаты и исключения теряются, поэтому обычно Future всё же ждут.
 - **`await` на Future из `gather()` возвращает список результатов** awaitables (**[доп.]** в том же порядке, в каком они переданы, независимо от порядка завершения):
+  - EN: *Awaiting the Future returned from gather() will return a list of return values from the awaitables.*
   ```python
   # run tasks and get results on one line
   results = await asyncio.gather(coro1(), coro2())
   ```
 - Много coroutines собирают в список вручную или через **list comprehension**:
+  - EN: *We can collect many coroutines into a list manually or using a list comprehension.*
   ```python
   # create many coroutines
   coros = [task_coro(i) for i in range(10)]
@@ -289,8 +332,10 @@ main(): cancel_me is cancelled now
 
 ### Future **[доп.: на слайдах только упоминается как результат gather()]**
 - **Future** — объект, представляющий **результат, который появится в будущем** (eventual result) асинхронной операции. Пока операция не завершена, Future «не готов». Когда завершена, в нём лежит результат или исключение.
+  - EN: *A Future represents the eventual result of an asynchronous operation; when the operation is done it holds a result or an exception.* **[доп.]**
 - Общая цель: **отделить запуск операции от получения её результата**. Код может запустить работу сейчас, продолжить делать другое и позже дождаться результата через `await future`.
 - **Task — подкласс Future**, который выполняет coroutine. `gather()` возвращает Future, объединяющий несколько awaitables.
+  - EN: *Task is a subclass of Future that runs a coroutine.* **[доп.]**
 - Аналог из Java: `Future` / `CompletableFuture` (там результат ждут через `get()`, блокируя поток; в asyncio через `await`, приостанавливая только coroutine).
 
 ### Пример 3: Multiple coroutines in a list

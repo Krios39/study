@@ -23,7 +23,7 @@
             </tbody>
         </table>
         <ul style="font-size: 14px;">
-            <li><strong>Why WSL instead of the <code>apache/spark-py</code> container.</strong> Spark in local mode needs only Java and the <code>pyspark</code> pip package, which already contains Spark. WSL gives the same Linux environment as the container without a 1 GB image, and the same scripts run unchanged on rocket.</li>
+            <li><strong>Why WSL instead of the <code>apache/spark-py</code> container.</strong> Spark in local mode needs only Java and the <code>pyspark</code> pip package, which already contains Spark. WSL gives the same Linux environment as the container without a 1 GB image, and the same scripts run unchanged on rocket. WSL Ubuntu was also the environment I used for almost all previous assignments, so it was already set up and familiar.</li>
             <li><strong>Python version on rocket.</strong> Loading <code>openjdk/17.0.3_7</code> reloads <code>python/3.9.12</code> as <code>python/3.10.10</code>, as the module system reports at the top of every <code>.out</code> file. The virtualenv was therefore created with Python 3.10.10. This does not affect the results.</li>
             <li><strong>Installing once.</strong> The template installs pyspark inside every measurement job. Here a separate setup job (<code>setup_env.sbatch</code>) creates <code>sparkenv2</code> once. The five measurement jobs start with <code>--dependency=afterok</code> on it, so they never run five <code>pip install</code>s in the same folder at the same time.</li>
         </ul>

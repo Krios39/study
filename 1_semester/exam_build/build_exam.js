@@ -121,7 +121,7 @@ ${extraCss}
 <button onclick="toggle('details', false)">Свернуть всё</button>
 <button onclick="toggle('.cards details', true)">Показать все ответы</button>
 <button onclick="toggle('.cards details', false)">Скрыть ответы</button>
-<span>${files.length} лекций · ${total} карточек</span>
+<span>${files.filter(f => !f.startsWith("00_")).length} лекций · ${total} карточек</span>
 </div>
 ${body}
 <script>

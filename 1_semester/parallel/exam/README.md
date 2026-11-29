@@ -16,6 +16,8 @@
 | 08 | GPGPU and NPU programming (guest, M. Anagreh) | [lectures/08](lectures/08_gpgpu-npu.md) | [cards/08](cards/08_gpgpu-npu.md) |
 | 09 | Domain Decomposition Method | [lectures/09](lectures/09_domain-decomposition.md) | [cards/09](cards/09_domain-decomposition.md) |
 | 10 | Benchmarks; Programming models and languages | [lectures/10](lectures/10_benchmarks-models.md) | [cards/10](cards/10_benchmarks-models.md) |
-| 11–13 | MapReduce, Spark, DataFrames/graphs (P. Jakovits) | слайдов на странице курса нет | — |
+| 11 | MapReduce distributed computing model (P. Jakovits) | [lectures/11](lectures/11_mapreduce.md) | [cards/11](cards/11_mapreduce.md) |
+| 12 | Parallel data structures and Apache Spark (P. Jakovits) | [lectures/12](lectures/12_spark.md) | [cards/12](cards/12_spark.md) |
+| 13 | Distributed DataFrames; graph processing models (P. Jakovits) | [lectures/13](lectures/13_dataframes-graphs.md) | [cards/13](cards/13_dataframes-graphs.md) |
 
 Пометки «[доп.]» / «уточнение» — дополнения не со слайдов.
