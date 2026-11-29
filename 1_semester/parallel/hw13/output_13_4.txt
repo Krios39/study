@@ -1,0 +1,35 @@
+vertices: 2935, edges: 130985
+
+=== 1. Users with 5 star reviews to businesses in two different cities ===
+number of such users: 1
++----------------------+----+------+
+|user_id               |name|cities|
++----------------------+----+------+
+|-fAR1EPfwUi77OQCqLlMfA|Dave|2     |
++----------------------+----+------+
+
+
+=== 2. Top 5 businesses with the most conflicting reviews from pairs of friends ===
+conflicting friend pairs in total: 54
++----------------------+--------------------------+-----------+-----+
+|business_id           |name                      |city       |count|
++----------------------+--------------------------+-----------+-----+
+|Gepy89vtr6J2LFTb-dUPrQ|Burgh's Pizza & Wing Pub  |Bridgeville|9    |
+|_BVsHMWSF83bxakE9eTmhw|Walnut Grill - Bridgeville|Bridgeville|7    |
+|oozIL8eYhtkvdhOhoa7Lfw|Blazin Bills              |Burton     |6    |
+|4sRJvmKh43AqMRrjdwEdwA|Texas Roadhouse           |Bridgeville|5    |
+|GghMYcxRa-idHDb6kqP4BA|Pittsburgh Bottleshop Cafe|Bridgeville|4    |
++----------------------+--------------------------+-----------+-----+
+
+
+=== 3. Top 5 pairs of non-friends with the most equal reviews of the same business ===
++----------------------+-----+----------------------+-----+-----+
+|user1                 |name1|user2                 |name2|count|
++----------------------+-----+----------------------+-----+-----+
+|5Ci7FP9Qh_Kw21Doy9WCYA|Ralph|z_ueJdSU51z4RTU9Fg5Ikg|Troy |5    |
+|Lfv4hefW1VbvaC2gatTFWA|DJ   |zxL5c9syMuxOPtfnk0tXtQ|Letty|5    |
+|5Ci7FP9Qh_Kw21Doy9WCYA|Ralph|Lfv4hefW1VbvaC2gatTFWA|DJ   |4    |
+|Lfv4hefW1VbvaC2gatTFWA|DJ   |Nx3Y_sXwqrSfwWS8LsNiRg|Rosa |4    |
+|-yf4v6bwN64O4l5kU0mRqw|C    |SdZgQ4cVxKf38hdMaLddbQ|Diane|3    |
++----------------------+-----+----------------------+-----+-----+
+

@@ -1,0 +1,57 @@
+lexicon: 2477 terms
+/home/user/sparkenv13/lib/python3.14/site-packages/pyspark/python/lib/pyspark.zip/pyspark/sql/udf.py:120: RuntimeWarning: Arrow optimization failed to enable because PyArrow or Pandas is not installed. Falling back to a non-Arrow-optimized UDF.
+reviews: 3784, businesses: 231
+Scored reviews:
++----------------------+-----+---------+------------------------------------------------------------+
+|review_id             |stars|sentiment|text                                                        |
++----------------------+-----+---------+------------------------------------------------------------+
+|KjEk2q1aKA-O5UBzuq9hQQ|1    |5        |Went the other day for breakfast and was taken aback by the |
+|6yz39qMlkagYXLk5V7Hm_g|5    |15       |I am not a breakfast person, but I loved it here! It is nice|
+|h8b_yjnxAHBLualawVX4Sw|5    |29       |Wow.  Completely awesome dinner experience, from the apps an|
+|TXv_JNQueEE98DQ4yulcDA|5    |10       |I've been going here for over a year, and I love it. The atm|
+|wXNr-1dWWM1lJnk6LDiR7A|1    |0        |Get gas, not food. Other get go's in the area have great foo|
++----------------------+-----+---------+------------------------------------------------------------+
+only showing top 5 rows
+Mean sentiment by review stars:
++-----+-------------+-------+
+|stars|avg_sentiment|reviews|
++-----+-------------+-------+
+|    1|        -0.69|    656|
+|    2|         4.48|    370|
+|    3|         8.67|    446|
+|    4|        12.49|    798|
+|    5|        12.16|   1514|
++-----+-------------+-------+
+
+=== Top 10 businesses with the lowest average review sentiment (at least 10 reviews) ===
++----------------------+------------------------------------+-----------+-------+---------+-------------+
+|business_id           |name                                |city       |reviews|avg_stars|avg_sentiment|
++----------------------+------------------------------------+-----------+-------+---------+-------------+
+|6VWmXeUDmMvVhb8zqWti-w|Wendy's                             |Bridgeville|10     |1.6      |-2.2         |
+|xVgBhNzlnSmNY5MwqgBrCQ|Golden Dragon Chinese Restaurant    |Bridgeville|11     |2.18     |-1.18        |
+|iKz28QQI73mji28XNJFMUw|McDonald's                          |Bridgeville|19     |1.74     |-1.16        |
+|6owgB1ta08iXwNFrUuRPoQ|The UPS Store                       |Bridgeville|11     |1.91     |-0.73        |
+|P8i5yNTdWyBsSjWPWiMRhw|Gillece Plumbing Heating and Cooling|Bridgeville|15     |1.4      |0.0          |
+|YAh81IcABZNGtfAGAEfTnw|LA Fitness                          |Bridgeville|13     |2.23     |0.46         |
+|BYgQM0YPdq_v8f-VXzmFdA|Dunkin' Donuts                      |Bridgeville|12     |1.92     |0.5          |
+|WynSwONQjN7heBpTtP2Csw|Chipotle Mexican Grill              |Bridgeville|10     |2.8      |1.6          |
+|dmXqQTEQ9P6muWLRvO3o5w|Rpm's Wings and Things              |Bridgeville|10     |2.2      |3.0          |
+|1EqSm7nOAS0s7gYnRaOQYQ|Flight Trampoline Park              |Bridgeville|46     |2.41     |3.02         |
++----------------------+------------------------------------+-----------+-------+---------+-------------+
+
+=== Most negative review of each of these businesses ===
++------------------------------------+-----+---------+-------------------------------------------------------------------------------------------+
+|name                                |stars|sentiment|text                                                                                       |
++------------------------------------+-----+---------+-------------------------------------------------------------------------------------------+
+|LA Fitness                          |1    |-20      |WORST GYM EVER!!!!! I have been a member there for 3-4 years. I have seen them go through  |
+|The UPS Store                       |1    |-16      |Like some previous reviewers, if I could give this place zero stars, I would. We went in t |
+|Flight Trampoline Park              |1    |-15      |Horrible ... My wife injured her back jumping onto one of the trampolines. She could not m |
+|Wendy's                             |2    |-14      |Sometimes you are stuck with fast food due to circumstances beyond your control, right now |
+|McDonald's                          |1    |-14      |This is without a doubt THE worst restaurant I've ever been to. I've given them many chanc |
+|Golden Dragon Chinese Restaurant    |1    |-13      |This restaurant puts no effort at all into soups or egg rolls.  They just buy the same Won |
+|Chipotle Mexican Grill              |1    |-11      |So disappointed. I went at 530pm last Thursday. They had no steak, no chicken, and only ha |
+|Gillece Plumbing Heating and Cooling|1    |-10      |Just spoke to Gillece and frankly I've never experienced such terrible customer service. \n|
+|Dunkin' Donuts                      |1    |-7       |I stopped today at 12:40 to get two coffees and a dozen donuts. The ladies working at the  |
+|Rpm's Wings and Things              |2    |-5       |I've been here for several shows and I like the room with the stage except for the pole in |
++------------------------------------+-----+---------+-------------------------------------------------------------------------------------------+
+

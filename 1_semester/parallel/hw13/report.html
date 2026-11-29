@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Homework 13 Report - Parallel Computing</title>
+        <style>
+            table.t { width: 100%; border-collapse: collapse; margin: 15px 0; font-size: 13px; font-family: Consolas, monospace; text-align: center; }
+            table.t th { background: #2d2d2d; color: #fff; padding: 8px; border: 1px solid #444; }
+            table.t td { padding: 6px; border: 1px solid #ddd; }
+            table.t tr:nth-child(even) td { background: #f9f9f9; }
+            pre.term { background: #1e1e1e; color: #d4d4d4; padding: 12px; border-radius: 6px; overflow-x: auto; font-family: Consolas, monospace; font-size: 13px; line-height: 1.4; margin: 12px 0; max-height: 520px; overflow-y: auto; }
+        </style>
+    </head>
+    <body>
+<details>
+    <summary>Environment</summary>
+    <div class="details-content">
+        <table class="t">
+            <tbody>
+                <tr><td>Local</td><td>WSL Ubuntu, OpenJDK 17.0.21, Python 3.14, <code>pyspark 4.3.0</code>, <code>graphframes-py 0.12.3</code> with the jar <code>io.graphframes:graphframes-spark4_2.13:0.12.3</code>, <code>numpy</code> and <code>typing_extensions</code> in a virtualenv. Scripts run with <code>spark-submit</code> in local mode, see <code>run.sh</code></td></tr>
+                <tr><td>Data</td><td>Sample A (<code>yelp_small</code>, 6 tables) for 13.1, sample B (<code>yelp_graph</code>: business, review, user) for 13.3 and 13.4</td></tr>
+            </tbody>
+        </table>
+        <ul style="font-size: 14px;">
+            <li><strong>Why WSL instead of the <code>apache/spark-py</code> container.</strong> Pulling the image failed every time with a network error on the Docker Hub CDN (10 attempts, also from the AWS mirror). Spark in local mode needs only Java and the <code>pyspark</code> package, so the same WSL setup as in assignment 12 was used.</li>
+            <li><strong>GraphFrames for Spark 4.</strong> The package from the assignment (<code>graphframes:0.8.1-spark2.4</code>) is built for Spark 2.4 and Scala 2.11/2.12. Spark 4 uses Scala 2.13, so the current release 0.12.3 is used: the Python part from pip, the jar through <code>--packages</code>. The API (<code>GraphFrame</code>, <code>bfs</code>, <code>find</code>) is the same.</li>
+            <li><strong>Empty string for friendship stars.</strong> The example script puts <code>""</code> into <code>stars</code> of friendship edges. Spark 4 runs in ANSI mode, and <code>union</code> with the integer <code>stars</code> of review edges then fails with <code>CAST_INVALID_INPUT</code>. Friendship edges therefore get a typed <code>null</code> in <code>stars</code> and <code>useful</code>; filters such as <code>stars = 5</code> simply evaluate to false for them.</li>
+        </ul>
+    </div>
+</details>
+
+<details>
+    <summary>Files</summary>
+    <div class="details-content">
+        <table class="t">
+            <thead><tr><th>File</th><th>Content</th></tr></thead>
+            <tbody>
+                <tr><td><code>task13_1.py</code>, <code>output_13_1.txt</code>, <code>out_13_1/</code></td><td>13.1: DataFrame queries, printed output, CSV results</td></tr>
+                <tr><td><code>task13_3.py</code>, <code>output_13_3.txt</code>, <code>out_13_3/</code></td><td>13.2 / 13.3: graph with extra attributes, BFS query</td></tr>
+                <tr><td><code>task13_4.py</code>, <code>output_13_4.txt</code>, <code>out_13_4/</code></td><td>13.4: motif finding, printed output, CSV results</td></tr>
+                <tr><td><code>task13_bonus.py</code>, <code>AFINN-111.txt</code></td><td>Bonus: sentiment UDF and the word list it uses</td></tr>
+                <tr><td><code>output_13_bonus_small.txt</code>, <code>out_13_bonus_small/</code></td><td>Bonus on sample A, at least 3 reviews</td></tr>
+                <tr><td><code>output_13_bonus_graph.txt</code>, <code>out_13_bonus_graph/</code></td><td>Bonus on sample B, at least 10 reviews</td></tr>
+                <tr><td><code>run.sh</code></td><td>runs the scripts: <code>bash run.sh 13_1 13_3 13_4 bonus</code></td></tr>
+            </tbody>
+        </table>
+        <p style="font-size: 14px;">Every script takes <code>&lt;input_folder&gt; &lt;output_folder&gt;</code>. All queries use the DataFrame and GraphFrame APIs only, no RDDs.</p>
+    </div>
+</details>
+
+<details>
+    <summary>Exercise 13.1: Processing data using Spark DataFrames</summary>
+    <div class="details-content">
+        <p style="font-size: 14px;">All six tables are loaded as DataFrames: business 1524 rows, checkin 1471, photo 21 365, review 1589, tip 244, user 381.</p>
+        <h3>Top 5 users by number of 5 star reviews</h3>
+<pre class="term">star_counts = review.groupBy("user_id", "stars").agg(F.count("*").alias("starcount"))
+top_users = (star_counts.filter(F.col("stars") == 5)
+             .join(user.select("user_id", "name"), "user_id", "left")
+             .orderBy(F.desc("starcount"), "user_id")
+             .limit(5))</pre>
+        <table class="t">
+            <thead><tr><th>user_id</th><th>stars</th><th>starcount</th><th>name</th></tr></thead>
+            <tbody>
+                <tr><td>ZcwLnR_VGfgLmuJ_7tnAjQ</td><td>5</td><td>101</td><td>Eric</td></tr>
+                <tr><td>ZcFB7xOpJufgX9hHPFh9mQ</td><td>5</td><td>60</td><td>Bobbi</td></tr>
+                <tr><td>Zcm8RhP_QQApSZUs7buAgQ</td><td>5</td><td>37</td><td>Douglas</td></tr>
+                <tr><td>ZcmmC21RT0MwGRZs_oq4lg</td><td>5</td><td>22</td><td>Chris</td></tr>
+                <tr><td>ZcU3nVejaJJ7UhYRtZMNNQ</td><td>5</td><td>21</td><td>Lorana</td></tr>
+            </tbody>
+        </table>
+        <p style="font-size: 14px;">The grouped table (<code>user_id</code>, <code>stars</code>, <code>starcount</code>) is printed before the filter in <code>output_13_1.txt</code>. The user name is joined only to make the result readable.</p>
+
+        <h3>Average stars of businesses with takeout and a menu photo</h3>
+<pre class="term">menu = photo.filter(F.col("label") == "menu").select("business_id").distinct()
+takeout = (business.filter(F.col("attributes.RestaurantsTakeOut") == "True")
+           .select("business_id", "name", "city"))
+joined = takeout.join(menu, "business_id").join(review.select("business_id", "stars"), "business_id")</pre>
+        <ul style="font-size: 14px;">
+            <li><strong>Takeout</strong> is the nested string attribute <code>attributes.RestaurantsTakeOut == "True"</code>, <strong>menu picture</strong> is a photo with <code>label == "menu"</code>.</li>
+            <li>The menu photos are reduced to distinct <code>business_id</code> before the join. Otherwise a business with several menu photos would repeat each of its reviews once per photo and get a higher weight in the average.</li>
+            <li>Only the needed columns are selected from <code>business</code>, so its own <code>stars</code> column (the Yelp rating) does not clash with the review <code>stars</code>. The average is taken over review stars.</li>
+        </ul>
+        <table class="t">
+            <thead><tr><th>Businesses with takeout and a menu photo</th><th>Their reviews in the sample</th><th>Average review stars</th></tr></thead>
+            <tbody><tr><td>52</td><td>60</td><td>3.867</td></tr></tbody>
+        </table>
+        <p style="font-size: 14px;">The average per business is in <code>out_13_1/takeout_menu_per_business</code>.</p>
+
+        <h3>Pivot: average stars by city and month</h3>
+<pre class="term">dated = (review.select("business_id", "stars", F.substring("date", 1, 7).alias("month"))
+         .join(business.select("business_id", "city"), "business_id"))
+pivot = dated.groupBy("city").pivot("month").agg(F.round(F.avg("stars"), 2)).orderBy("city")</pre>
+        <p style="font-size: 14px;">The result has 98 cities and 115 month columns from <code>2006-12</code> to <code>2018-07</code>; the full table is in <code>out_13_1/pivot_city_month</code>. Most cells are empty because the sample has only 1589 reviews. Last six months for the first cities:</p>
+<pre class="term">+---------------------------+-------+-------+-------+-------+-------+-------+
+|city                       |2018-02|2018-03|2018-04|2018-05|2018-06|2018-07|
++---------------------------+-------+-------+-------+-------+-------+-------+
+|Ahwatukee                  |NULL   |NULL   |5.0    |NULL   |NULL   |NULL   |
+|Avon                       |NULL   |NULL   |NULL   |2.0    |NULL   |NULL   |
+|Avondale                   |NULL   |NULL   |NULL   |5.0    |NULL   |NULL   |
+|Berea                      |NULL   |NULL   |NULL   |1.0    |NULL   |NULL   |
+|Cave Creek                 |NULL   |NULL   |5.0    |NULL   |NULL   |NULL   |
+|Champaign                  |NULL   |NULL   |NULL   |NULL   |2.0    |NULL   |
+|Chandler                   |4.0    |4.5    |NULL   |NULL   |4.0    |NULL   |
+|Charlotte                  |5.0    |5.0    |4.0    |5.0    |NULL   |NULL   |
++---------------------------+-------+-------+-------+-------+-------+-------+</pre>
+    </div>
+</details>
+
+<details>
+    <summary>Exercise 13.2 / 13.3: GraphFrame with extra attributes, BFS</summary>
+    <div class="details-content">
+        <p style="font-size: 14px;">The graph is built as in <code>graphframe_example.py</code>: users and businesses are vertices, reviews (user &rarr; business) and friendships (user &rarr; user, from the exploded <code>friends</code> list) are edges. Vertices additionally carry <code>review_count</code>, review edges carry <code>useful</code>. The graph has <strong>2935 vertices and 130 985 edges</strong>, exactly the numbers given in the assignment.</p>
+<pre class="term">paths = g.bfs(
+    fromExpr="name = 'Eva'",
+    toExpr="type = 'company' AND review_count >= 10",
+    edgeFilter="relationship = 'friend' OR stars = 5",
+    maxPathLength=10,
+)</pre>
+        <ul style="font-size: 14px;">
+            <li>The edge filter is applied to every edge on the path. <code>relationship = 'friend'</code> keeps the friendship edges, which have no stars; <code>stars = 5</code> keeps only 5 star reviews. Businesses have no outgoing edges, so a review edge can only be the last edge of a path.</li>
+            <li>BFS returns all shortest paths. Here the shortest length is 2: Eva &rarr; a friend &rarr; a business the friend rated with 5 stars. 9 paths were found; Dallas Beauty Lounge appears twice because two different friends, Christy and Megan, gave it 5 stars.</li>
+        </ul>
+<pre class="term">+----+------+--------+--------+-----------------------------------------------+-----------+----------------+----------+
+|user|e0    |e1      |v1      |business                                       |city       |business_reviews|last_stars|
++----+------+--------+--------+-----------------------------------------------+-----------+----------------+----------+
+|Eva |friend|reviewed|Naveen  |Bee'z Bistro &amp; Pub                             |Bridgeville|41              |5         |
+|Eva |friend|reviewed|Greg    |Bubba's Gourmet Burghers and Beer              |Bridgeville|144             |5         |
+|Eva |friend|reviewed|Greg    |Cucina Bella                                   |Bridgeville|79              |5         |
+|Eva |friend|reviewed|Christy |Dallas Beauty Lounge                           |Bridgeville|64              |5         |
+|Eva |friend|reviewed|Megan   |Dallas Beauty Lounge                           |Bridgeville|64              |5         |
+|Eva |friend|reviewed|John    |Philly Pretzel Factory                         |Bridgeville|14              |5         |
+|Eva |friend|reviewed|Kimberly|Sauce                                          |Bridgeville|84              |5         |
+|Eva |friend|reviewed|Greg    |Shelby's Station Bar and Restaurant Bridgeville|Bridgeville|23              |5         |
+|Eva |friend|reviewed|Dan     |Shouf's Cafe                                   |Bridgeville|72              |5         |
++----+------+--------+--------+-----------------------------------------------+-----------+----------------+----------+</pre>
+    </div>
+</details>
+
+<details>
+    <summary>Exercise 13.4: Motif finding</summary>
+    <div class="details-content">
+        <p style="font-size: 14px;">In a motif pattern vertex and edge types cannot be given, so every query first filters <code>type = 'company'</code> for businesses and <code>relationship</code> for edges.</p>
+
+        <h3>Users with 5 star reviews to businesses from two different cities</h3>
+<pre class="term">g.find("(u)-[r1]->(b1); (u)-[r2]->(b2)")
+ .filter("b1.type = 'company' AND b2.type = 'company'")
+ .filter("r1.relationship = 'reviewed' AND r2.relationship = 'reviewed'")
+ .filter("r1.stars = 5 AND r2.stars = 5")
+ .filter("b1.city != b2.city")</pre>
+        <p style="font-size: 14px;">Result: <strong>1 user</strong> (Dave, <code>-fAR1EPfwUi77OQCqLlMfA</code>). Each match appears twice (b1 and b2 swapped), so users are counted after <code>groupBy</code>. The small number is a property of the sample: only 2 users in it reviewed businesses in more than one city at all, and only one of them gave 5 stars in both.</p>
+
+        <h3>Top 5 businesses with the most conflicting reviews from pairs of friends</h3>
+<pre class="term">g.find("(u1)-[r1]->(b); (u2)-[r2]->(b); (u1)-[f]->(u2)")
+ .filter("b.type = 'company'")
+ .filter("r1.relationship = 'reviewed' AND r2.relationship = 'reviewed'")
+ .filter("f.relationship = 'friend'")
+ .filter("r1.stars &lt;= 2 AND r2.stars &gt;= 4")</pre>
+        <p style="font-size: 14px;">The roles are fixed: u1 gave 2 stars or less, u2 gave 4 or more, so each conflicting pair is counted once per business. Friendship in the data is symmetric (every one of the 3516 friendship edges between known users has its reverse), so requiring the edge u1 &rarr; u2 loses nothing. 54 conflicting friend pairs in total.</p>
+        <table class="t">
+            <thead><tr><th>business_id</th><th>name</th><th>city</th><th>count</th></tr></thead>
+            <tbody>
+                <tr><td>Gepy89vtr6J2LFTb-dUPrQ</td><td>Burgh's Pizza &amp; Wing Pub</td><td>Bridgeville</td><td>9</td></tr>
+                <tr><td>_BVsHMWSF83bxakE9eTmhw</td><td>Walnut Grill - Bridgeville</td><td>Bridgeville</td><td>7</td></tr>
+                <tr><td>oozIL8eYhtkvdhOhoa7Lfw</td><td>Blazin Bills</td><td>Burton</td><td>6</td></tr>
+                <tr><td>4sRJvmKh43AqMRrjdwEdwA</td><td>Texas Roadhouse</td><td>Bridgeville</td><td>5</td></tr>
+                <tr><td>GghMYcxRa-idHDb6kqP4BA</td><td>Pittsburgh Bottleshop Cafe</td><td>Bridgeville</td><td>4</td></tr>
+            </tbody>
+        </table>
+
+        <h3>Top 5 pairs of non-friends with the most equal reviews of the same businesses</h3>
+<pre class="term">g.find("(u1)-[r1]->(b); (u2)-[r2]->(b); !(u1)-[]->(u2); !(u2)-[]->(u1)")
+ .filter("b.type = 'company'")
+ .filter("r1.relationship = 'reviewed' AND r2.relationship = 'reviewed'")
+ .filter("r1.stars = r2.stars")
+ .filter("u1.id &lt; u2.id")</pre>
+        <p style="font-size: 14px;">Negated terms <code>!(u1)-[]-&gt;(u2)</code> exclude pairs connected by an edge in either direction; the only edges between users are friendships. <code>u1.id &lt; u2.id</code> removes the pair of a user with itself and counts each unordered pair once.</p>
+        <table class="t">
+            <thead><tr><th>user1</th><th>name1</th><th>user2</th><th>name2</th><th>count</th></tr></thead>
+            <tbody>
+                <tr><td>5Ci7FP9Qh_Kw21Doy9WCYA</td><td>Ralph</td><td>z_ueJdSU51z4RTU9Fg5Ikg</td><td>Troy</td><td>5</td></tr>
+                <tr><td>Lfv4hefW1VbvaC2gatTFWA</td><td>DJ</td><td>zxL5c9syMuxOPtfnk0tXtQ</td><td>Letty</td><td>5</td></tr>
+                <tr><td>5Ci7FP9Qh_Kw21Doy9WCYA</td><td>Ralph</td><td>Lfv4hefW1VbvaC2gatTFWA</td><td>DJ</td><td>4</td></tr>
+                <tr><td>Lfv4hefW1VbvaC2gatTFWA</td><td>DJ</td><td>Nx3Y_sXwqrSfwWS8LsNiRg</td><td>Rosa</td><td>4</td></tr>
+                <tr><td>-yf4v6bwN64O4l5kU0mRqw</td><td>C</td><td>SdZgQ4cVxKf38hdMaLddbQ</td><td>Diane</td><td>3</td></tr>
+            </tbody>
+        </table>
+        <p style="font-size: 14px;"><strong>Check.</strong> All three results were recomputed with plain DataFrame joins on the source tables, without GraphFrames: the same 1 user, the same 54 conflicting pairs with the same top 5 businesses, and the same top 5 non-friend pairs with the same counts.</p>
+    </div>
+</details>
+
+<details>
+    <summary>Bonus: review sentiment with a UDF</summary>
+    <div class="details-content">
+        <p style="font-size: 14px;"><code>spark-submit task13_bonus.py &lt;review_folder&gt; &lt;business_folder&gt; AFINN-111.txt &lt;min_reviews&gt; &lt;output_folder&gt;</code>. The word list is AFINN-111 by Finn &Aring;rup Nielsen (the DTU dataset linked in the assignment): 2477 English words and phrases scored from &minus;5 to +5.</p>
+<pre class="term">def sentiment(text):
+    words = WORD.findall(text.lower())
+    score, i = 0, 0
+    while i &lt; len(words):
+        for n in range(min(longest, len(words) - i), 0, -1):
+            term = " ".join(words[i:i + n])
+            if term in lexicon:
+                score += lexicon[term]
+                i += n
+                break
+        else:
+            i += 1
+    return score
+
+sentiment = F.udf(make_sentiment(lexicon), IntegerType())</pre>
+        <ul style="font-size: 14px;">
+            <li><strong>Score.</strong> The review text is lower-cased and split into words; the score is the sum of AFINN values of the words found, the standard AFINN score. 15 entries are phrases ("does not work" &minus;3, "no fun" &minus;3), so the longest match is tried first and a phrase is not counted twice through its words. Examples: "Good food, bad service." gives 0, "It does not work!" gives &minus;3.</li>
+            <li><strong>Pipeline.</strong> The UDF adds a <code>sentiment</code> column to the review table; reviews are grouped by business (average sentiment, number of reviews, average stars), filtered by the minimum number of reviews, joined with business names and ordered by average sentiment. The most negative review of each selected business is taken with a window <code>row_number()</code> over the business ordered by sentiment. The two results are written to separate CSV folders.</li>
+            <li><strong>Sanity check.</strong> The mean sentiment grows with the stars of the review: on sample B &minus;0.69 for 1 star, 4.48 for 2, 8.67 for 3, 12.49 for 4 and 12.16 for 5 stars.</li>
+            <li><strong>Which sample.</strong> On sample A only 6 businesses have at least 3 reviews (1589 reviews spread over 1524 businesses), so the "top 10" has 6 rows. Sample B covers only three cities and gives the full top 10 with the original threshold of 10 reviews, so both runs are included.</li>
+        </ul>
+        <h3>Sample B, at least 10 reviews</h3>
+        <table class="t">
+            <thead><tr><th>name</th><th>city</th><th>reviews</th><th>avg stars</th><th>avg sentiment</th><th>most negative review</th></tr></thead>
+            <tbody>
+                <tr><td>Wendy's</td><td>Bridgeville</td><td>10</td><td>1.6</td><td>&minus;2.2</td><td>2&#9733;, &minus;14: "Sometimes you are stuck with fast food due to circumstances beyond your control..."</td></tr>
+                <tr><td>Golden Dragon Chinese Restaurant</td><td>Bridgeville</td><td>11</td><td>2.18</td><td>&minus;1.18</td><td>1&#9733;, &minus;13: "This restaurant puts no effort at all into soups or egg rolls..."</td></tr>
+                <tr><td>McDonald's</td><td>Bridgeville</td><td>19</td><td>1.74</td><td>&minus;1.16</td><td>1&#9733;, &minus;14: "This is without a doubt THE worst restaurant I've ever been to..."</td></tr>
+                <tr><td>The UPS Store</td><td>Bridgeville</td><td>11</td><td>1.91</td><td>&minus;0.73</td><td>1&#9733;, &minus;16: "Like some previous reviewers, if I could give this place zero stars, I would..."</td></tr>
+                <tr><td>Gillece Plumbing Heating and Cooling</td><td>Bridgeville</td><td>15</td><td>1.4</td><td>0.0</td><td>1&#9733;, &minus;10: "Just spoke to Gillece and frankly I've never experienced such terrible customer service..."</td></tr>
+                <tr><td>LA Fitness</td><td>Bridgeville</td><td>13</td><td>2.23</td><td>0.46</td><td>1&#9733;, &minus;20: "WORST GYM EVER!!!!! ..."</td></tr>
+                <tr><td>Dunkin' Donuts</td><td>Bridgeville</td><td>12</td><td>1.92</td><td>0.5</td><td>1&#9733;, &minus;7: "I stopped today at 12:40 to get two coffees and a dozen donuts..."</td></tr>
+                <tr><td>Chipotle Mexican Grill</td><td>Bridgeville</td><td>10</td><td>2.8</td><td>1.6</td><td>1&#9733;, &minus;11: "So disappointed. I went at 530pm last Thursday..."</td></tr>
+                <tr><td>Rpm's Wings and Things</td><td>Bridgeville</td><td>10</td><td>2.2</td><td>3.0</td><td>2&#9733;, &minus;5: "I've been here for several shows and I like the room with the stage except for the pole..."</td></tr>
+                <tr><td>Flight Trampoline Park</td><td>Bridgeville</td><td>46</td><td>2.41</td><td>3.02</td><td>1&#9733;, &minus;15: "Horrible ... My wife injured her back jumping onto one of the trampolines..."</td></tr>
+            </tbody>
+        </table>
+        <p style="font-size: 14px;">All ten have low average stars (1.4&ndash;2.8), so the text-based ranking agrees with the ratings. Full review texts are in <code>out_13_bonus_graph/most_negative_reviews</code>.</p>
+        <h3>Sample A, at least 3 reviews</h3>
+        <table class="t">
+            <thead><tr><th>name</th><th>city</th><th>reviews</th><th>avg stars</th><th>avg sentiment</th><th>most negative review</th></tr></thead>
+            <tbody>
+                <tr><td>SLS Las Vegas, A Tribute Portfolio Resort</td><td>Las Vegas</td><td>3</td><td>3.33</td><td>4.33</td><td>1&#9733;, &minus;18</td></tr>
+                <tr><td>Five Doors North</td><td>Toronto</td><td>3</td><td>3.67</td><td>10.67</td><td>5&#9733;, 2</td></tr>
+                <tr><td>St. Francis Restaurant</td><td>Phoenix</td><td>3</td><td>5.0</td><td>13.33</td><td>5&#9733;, 9</td></tr>
+                <tr><td>Mon Ami Gabi</td><td>Las Vegas</td><td>3</td><td>4.33</td><td>16.0</td><td>3&#9733;, 6</td></tr>
+                <tr><td>Joyride Taco House</td><td>Phoenix</td><td>3</td><td>5.0</td><td>16.67</td><td>5&#9733;, 6</td></tr>
+                <tr><td>Soho Japanese Restaurant</td><td>Las Vegas</td><td>3</td><td>5.0</td><td>28.33</td><td>5&#9733;, 8</td></tr>
+            </tbody>
+        </table>
+    </div>
+</details>
+
+<details>
+    <summary>Limitations</summary>
+    <div class="details-content">
+        <ul style="font-size: 14px;">
+            <li>The scripts were run on Spark 4.3 with GraphFrames 0.12.3 instead of the versions named in the assignment. The only change this needed is the typed <code>null</code> in friendship edges described above.</li>
+            <li>Spark runs in local mode on the small samples, so the results say nothing about performance.</li>
+            <li>The bonus sentiment is a plain lexicon sum: it ignores negation outside the few AFINN phrases ("not bad" scores &minus;3), sarcasm and context, and longer reviews get larger absolute scores.</li>
+        </ul>
+    </div>
+</details>
+
+    </body>
+    <script>
+        function loadKaTeXAndRender() {
+            const katexCSS = document.createElement("link");
+            katexCSS.rel = "stylesheet";
+            katexCSS.href =
+                "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css";
+            document.head.appendChild(katexCSS);
+
+            const katexScript = document.createElement("script");
+            katexScript.src =
+                "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.js";
+            katexScript.defer = true;
+
+            katexScript.onload = () => {
+                const autoRenderScript = document.createElement("script");
+                autoRenderScript.src =
+                    "https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/contrib/auto-render.min.js";
+                autoRenderScript.defer = true;
+
+                autoRenderScript.onload = () => {
+                    if (window.renderMathInElement) {
+                        window.renderMathInElement(document.body, {
+                            delimiters: [
+                                { left: "$$", right: "$$", display: true },
+                                { left: "$", right: "$", display: false },
+                            ],
+                            throwOnError: false,
+                        });
+                    }
+                };
+                document.head.appendChild(autoRenderScript);
+            };
+
+            document.head.appendChild(katexScript);
+        }
+        loadKaTeXAndRender();
+    </script>
+</html>
+<style>
+    body {
+        font-family: Arial, Helvetica, sans-serif;
+        line-height: 1.6;
+        color: #111;
+        background-color: #fff;
+        max-width: 1280px;
+        margin: 40px auto;
+        padding: 0 20px;
+    }
+
+    h1 {
+        font-size: 22px;
+        margin-bottom: 20px;
+        border-bottom: 1px solid #ccc;
+        padding-bottom: 10px;
+    }
+
+    h2 {
+        font-size: 18px;
+        margin-top: 24px;
+        margin-bottom: 8px;
+    }
+
+    p {
+        margin: 8px 0;
+    }
+
+    .math {
+        font-family: "Times New Roman", Times, serif;
+        font-size: 17px;
+        margin: 12px 0;
+        padding-left: 20px;
+    }
+
+    ul {
+        margin: 8px 0 16px 20px;
+    }
+
+    li {
+        margin-bottom: 4px;
+    }
+
+    .report-header {
+        margin-bottom: 28px;
+    }
+
+    .report-title {
+        font-size: 20px;
+        font-weight: bold;
+        color: #111;
+        margin-bottom: 12px;
+    }
+
+    .report-meta-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 14px;
+        line-height: 1.5;
+        margin-bottom: 12px;
+    }
+
+    .report-meta-table th {
+        text-align: left;
+        font-weight: 600;
+        color: #4b5563;
+        width: 15%;
+        padding: 3px 6px 3px 0;
+        white-space: nowrap;
+    }
+
+    .report-meta-table td {
+        color: #111;
+        width: 35%;
+        padding: 3px 12px 3px 0;
+    }
+
+    .report-meta-table a {
+        color: #1d4ed8;
+        text-decoration: none;
+    }
+
+    .report-meta-table a:hover {
+        text-decoration: underline;
+    }
+
+    .report-divider {
+        border: 0;
+        border-top: 1px solid #d1d5db;
+        margin-top: 8px;
+    }
+
+    .math-left .katex-display {
+        text-align: left !important;
+    }
+
+    .math-left .katex-display > .katex {
+        text-align: left !important;
+        padding-left: 20px;
+    }
+
+    /* Сноски в тексте */
+    a.ref-link {
+        color: #2563eb;
+        text-decoration: none;
+        font-weight: bold;
+        padding: 0 1px;
+    }
+
+    a.ref-link:hover {
+        text-decoration: underline;
+    }
+
+    .report-references {
+        margin-top: 40px;
+        padding-top: 16px;
+        border-top: 1px solid #ccc;
+        font-size: 14px;
+    }
+
+    .report-references h3 {
+        font-size: 16px;
+        margin-bottom: 12px;
+    }
+
+    .report-references ol {
+        padding-left: 20px;
+    }
+
+    .report-references li {
+        margin-bottom: 6px;
+        line-height: 1.5;
+    }
+
+    .report-references .ref-title {
+        font-weight: 600;
+        color: #111;
+    }
+
+    .report-references a {
+        color: #1a73e8 !important;
+        text-decoration: underline !important;
+        word-break: break-all;
+        cursor: pointer;
+    }
+
+    details {
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+        margin: 16px 0;
+        background-color: #fff;
+        transition: all 0.2s ease;
+    }
+
+    details[open] {
+        border-color: #cbd5e1;
+    }
+
+    details > :not(summary) {
+        padding-left: 16px;
+        padding-right: 16px;
+    }
+
+    summary {
+        cursor: pointer;
+        padding: 10px 14px;
+        user-select: none;
+        font-weight: 600;
+        display: flex;
+        align-items: center;
+    }
+
+    summary:hover {
+        background-color: #f8fafc;
+    }
+
+    summary h2 {
+        display: inline;
+        font-size: 16px;
+        margin: 0 0 0 6px;
+    }
+
+    .details-content {
+        padding: 12px 16px 16px;
+        border-top: 1px solid #f1f5f9;
+    }
+
+    img {
+        display: block;
+        max-width: 100%;
+        height: auto;
+        margin: 16px auto;
+        border: 1px solid #d0d7de;
+        border-radius: 6px;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08);
+    }
+
+    img + p {
+        text-align: center;
+        font-size: 13px;
+        color: #57606a;
+        margin-top: -8px;
+        margin-bottom: 20px;
+    }
+</style>

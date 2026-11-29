@@ -1,0 +1,92 @@
+business: 1524 rows
+checkin: 1471 rows
+photo: 21365 rows
+review: 1589 rows
+tip: 244 rows
+user: 381 rows
+
+=== 2. Top 5 users by number of 5 star reviews ===
++----------------------+----------------------+-----+----------+
+|user_id               |business_id           |stars|date      |
++----------------------+----------------------+-----+----------+
+|ZcgHNMGUKp-J9hRqgoDx6A|1ForN8iXqYZ_dZZcOkvVeA|5    |2014-03-29|
+|ZcgHNMGUKp-J9hRqgoDx6A|DFeEJf8h04q3KwRVWUsoMQ|1    |2016-03-27|
+|ZcgB_GQoMVuQaSVRY3yKMA|Ulg7UlGE-BmZ0IHxqQb0ew|5    |2017-03-10|
+|ZcSQVbrIjIxuWvSAMN9kfQ|5Vt4PqzWwObmQeuhgMNsDQ|1    |2013-08-11|
+|Zc899qRSiZuefMhERJ8fYg|4mYS-4UOjTKgsf0tX1_IkQ|4    |2016-12-31|
++----------------------+----------------------+-----+----------+
+only showing top 5 rows
+Grouped by user and stars:
++----------------------+-----+---------+
+|user_id               |stars|starcount|
++----------------------+-----+---------+
+|ZcCQ2JUVMroFueVkEOLpkg|2    |4        |
+|ZcTillp6v2rNcSDTbq6pyA|5    |5        |
+|ZcF-2jI0D6VbBLBu2TQueQ|3    |1        |
+|ZcvKb_1gXb4D7ISGRTpjSQ|5    |4        |
+|Zch-P2fdePITG6cMGfj_3g|2    |1        |
++----------------------+-----+---------+
+only showing top 5 rows
++----------------------+-----+---------+-------+
+|user_id               |stars|starcount|name   |
++----------------------+-----+---------+-------+
+|ZcwLnR_VGfgLmuJ_7tnAjQ|5    |101      |Eric   |
+|ZcFB7xOpJufgX9hHPFh9mQ|5    |60       |Bobbi  |
+|Zcm8RhP_QQApSZUs7buAgQ|5    |37       |Douglas|
+|ZcmmC21RT0MwGRZs_oq4lg|5    |22       |Chris  |
+|ZcU3nVejaJJ7UhYRtZMNNQ|5    |21       |Lorana |
++----------------------+-----+---------+-------+
+
+
+=== 3. Average stars of businesses with takeout and a menu photo ===
+businesses with takeout and a menu photo: 52
+their reviews: 60
++---------+-------+----------+
+|avg_stars|reviews|businesses|
++---------+-------+----------+
+|3.867    |60     |52        |
++---------+-------+----------+
+
++----------------------+-----------------------------------+-----------+---------+-------+
+|business_id           |name                               |city       |avg_stars|reviews|
++----------------------+-----------------------------------+-----------+---------+-------+
+|JJAwT9R6Fp2yyWHtWFA8uQ|Sushi Way                          |Las Vegas  |4.5      |2      |
+|KOEBBp2PhiV_4PkW9eo9Sg|Pita Kitchen - Avondale            |Avondale   |4.5      |2      |
+|ViJGzET7fBMShhIgKew2Bg|Border MX Mexican Grill and Cantina|Mississauga|4.5      |2      |
+|f4x1YBxkLrZg652xt2KR5g|Hash House A Go Go                 |Las Vegas  |4.5      |2      |
+|fL-b760btOaGa85OJ9ut3w|Rollin Smoke Barbeque              |Las Vegas  |3.5      |2      |
+|faPVqws-x-5k2CQKDNtHxw|Yardbird Southern Table & Bar      |Las Vegas  |5.0      |2      |
+|g8OnV26ywJlZpezdBnOWUQ|Hash House A Go Go                 |Las Vegas  |4.5      |2      |
+|iCQpiavjjPzJ5_3gPD5Ebg|Secret Pizza                       |Las Vegas  |4.5      |2      |
+|4GXII-GU7S0ZyU6ElkhscQ|Hooters Casino Hotel Las Vegas     |Las Vegas  |2.0      |1      |
+|5GoBfhIyEN-BMzVjO5QLeA|Red Robin Gourmet Burgers          |Tempe      |2.0      |1      |
++----------------------+-----------------------------------+-----------+---------+-------+
+only showing top 10 rows
+
+=== 4. Pivot: average stars by city and month ===
+pivot: 98 cities x 115 months (2006-12 .. 2018-07)
++---------------------------+-------+-------+-------+-------+-------+-------+
+|city                       |2018-02|2018-03|2018-04|2018-05|2018-06|2018-07|
++---------------------------+-------+-------+-------+-------+-------+-------+
+|Ahwatukee                  |NULL   |NULL   |5.0    |NULL   |NULL   |NULL   |
+|Ahwatukee Foothills Village|NULL   |NULL   |NULL   |NULL   |NULL   |NULL   |
+|Airdrie                    |NULL   |NULL   |NULL   |NULL   |NULL   |NULL   |
+|Ajax                       |NULL   |NULL   |NULL   |NULL   |NULL   |NULL   |
+|Anjou                      |NULL   |NULL   |NULL   |NULL   |NULL   |NULL   |
+|Aurora                     |NULL   |NULL   |NULL   |NULL   |NULL   |NULL   |
+|Avon                       |NULL   |NULL   |NULL   |2.0    |NULL   |NULL   |
+|Avondale                   |NULL   |NULL   |NULL   |5.0    |NULL   |NULL   |
+|Belmont                    |NULL   |NULL   |NULL   |NULL   |NULL   |NULL   |
+|Berea                      |NULL   |NULL   |NULL   |1.0    |NULL   |NULL   |
+|Blakeney                   |NULL   |NULL   |NULL   |NULL   |NULL   |NULL   |
+|Bridgeville                |NULL   |NULL   |NULL   |NULL   |NULL   |NULL   |
+|Buckeye                    |NULL   |NULL   |NULL   |NULL   |NULL   |NULL   |
+|Calgary                    |NULL   |NULL   |NULL   |NULL   |NULL   |NULL   |
+|Carefree                   |NULL   |NULL   |NULL   |NULL   |NULL   |NULL   |
+|Cave Creek                 |NULL   |NULL   |5.0    |NULL   |NULL   |NULL   |
+|Chagrin Falls              |NULL   |NULL   |NULL   |NULL   |NULL   |NULL   |
+|Champaign                  |NULL   |NULL   |NULL   |NULL   |2.0    |NULL   |
+|Chandler                   |4.0    |4.5    |NULL   |NULL   |4.0    |NULL   |
+|Charlotte                  |5.0    |5.0    |4.0    |5.0    |NULL   |NULL   |
++---------------------------+-------+-------+-------+-------+-------+-------+
+only showing top 20 rows
