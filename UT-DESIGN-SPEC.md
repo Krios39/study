@@ -164,6 +164,16 @@ These are encodings of data, not part of the brand palette, and they stay as the
 - A lesson in a poor place carries a dark triangle in its top right corner.
 - Every state has a shape as well as a colour, so the picture does not depend on colour vision.
 
+## Graph figures on the explanation page
+
+These are also data marks, so they follow their own rules.
+
+- A lesson in a graph is a circle, not a rectangle: a graph drawn with boxes on a grid was judged unclear. This is the only place where round shapes are used.
+- Lines of one class are solid dark blue, lines of one teacher are dashed brown (`--warn`).
+- Before colouring the circles are white. After colouring the colour means the lesson time: three times use signature blue, light blue and `#EDB87D`. In the graph of a real school the hue is the day and a darker tone is a later lesson.
+- Long text follows the same type scale as the demo: title 40 px, section heading 36 px with its number in `--accent`, lead 30 px, body 17 px.
+- Links in the header and in the closing blue block are plain white underlined links, as in the demo header. No white buttons on blue.
+
 ## What to avoid
 
 - Bordered or shadowed cards and "dashboard" grids of stat tiles.
