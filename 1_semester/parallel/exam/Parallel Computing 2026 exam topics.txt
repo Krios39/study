@@ -1,0 +1,48 @@
+﻿Parallel Computing 2026 - Exam topics
+1. Parallel/Concurrent/Distributed Computing - motivation; History of Computing; Experts' predictions; Moore's Law. Slides 4-11
+2. The main reasons why computer simulation is needed. 13-15 
+3. Examples of HPC Applications 16, 12 (In-class #1)
+4. FLOPS and goals, and how parallel computers help to achieve these? Computer hardware developments. 17-21
+5. Parallel Computers & Supercomputers; Top500. 22-30, 31 (In-class #2)
+6. Factors that are to be considered to be able to parallelise computations. Granularity. 32-35
+7. Instruction-Level Parallelism (ILP); Overview. Instruction pipelining: structural, data, and control hazard problems. 36-45
+8. Instruction-Level Parallelism (ILP); Branch prediction, Out-of-Order execution,  Register renaming, Speculative execution. 46-49
+9. Memory Performance; BLAS; Memory latency hiding using cache. 50-55,
+10. Processing in and near memory. 68, 56 (In-class #3)
+11. Parallel Computer Architectures; Flynn's taxonomy; SISD, SIMD, MISD. 57-59
+12. Flynn's taxonomy MIMD; Flynn-Johnson classification; Shared-memory multiprocessors, UMA architectures. 60-63
+13. Flynn-Johnson classification; Distributed shared-memory, NUMA, Hybrid Distributed-Shared Memory Architectures. 64-67
+14. Basics of analytical modelling of parallel algorithms; Sources of overhead in parallel programs. 69-72
+15. Performance metrics of parallel systems: Speedup, its bounds; Superlinear speedup.  73-80
+16. Discussion on Quantum Computers. 81 (In-class #4)
+17. Performance metrics of parallel systems: Efficiency; Amdahl's law. 82-84
+18. Gustafson-Barsis' law; Scaled efficiency; Methods to increase parallel efficiency; Cost of Parallel Algorithm. 85-89
+19. General parallel algorithm design principles; load balancing. 90-94
+20. What can go wrong when performing parallel computations? Fault-tolerant parallel programming. 95-100; 101 (In-class #6)
+21. Decomposition, tasks and dependency graphs. 102-107
+22. Granularity, Concurrency, and Task-Interaction. 108-113
+23. Process mapping. 114-116
+24. Decompositon Techniques: Recursive Decomposition. 115-121
+25. Decompositon Techniques: Data Decomposition. 122-129
+26. Decompositon Techniques: Explorative, Speculative and Hybrid Decomposition. 130-133
+27. Characteristics of Tasks and Interactions. 134-139
+28. Mapping Techniques for Load Balancing. 140-144
+29. Array Distribution Schemes. 145-152
+30. Mappings based on Graph Partitioning; Mappings based on task partitioning. 153-157
+31. The idea behind Domain Decomposition Methods. 160-174, 175 ( In-class #9)
+32. Computer Benchmarks. 176-183
+33. Parallel programming models: Overview. 184-187
+34. Parallel programming models: Shared memory programming model, Brent’s theorem 188-190
+35. HPF, Fortran coarrays, OpenMP 191-193, (Computer class 2 slides)
+36. Parallel programming models: Message-passing, MPI. 194 (+ Computer class 4 slides)
+37. General Purpose GPU Programming. Separate slides - Lecture 8 + slide 159 (in-class #8)
+38. The Shady Side of Parallel Computing (An Introduction to Shaders) (Separate slides - Lecture 5)
+39. Distributed computing model: MapReduce. (MapReduce lecture)
+40. The role of the Partitioner function in MapReduce. (MapReduce lecture)
+41. The role of the Combiner function in MapReduce. (MapReduce lecture)
+42. Distributed file systems (HDFS, GFS) and their role in distributed computing frameworks. (MapReduce lecture) 
+43. Resilient distributed datasets (RDD) parallel data structure and main operations. (Spark lecture) 
+44. Fault recovery in Spark: Checkpointing vs Lineage approaches  (Spark lecture) 
+45. Spark Dataframes parallel data structure and its main operations. (Spark DataFrames lecture) 
+46. Bulk Synchronous Parallel (BSP) computing model and Pregel for parallel graph processing. (Parallel Graph processing lecture)
+47. Role of Property graphs in SparkX and Graphframes (Parallel Graph processing lecture)

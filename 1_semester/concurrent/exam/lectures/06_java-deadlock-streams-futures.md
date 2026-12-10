@@ -1,22 +1,22 @@
-# Лекция 06: Concurrency in Java — Deadlock, livelock, pitfalls, functional elements, parallel streams, futures and promises
+# Лекция 06: Параллелизм в Java (concurrency) — взаимная блокировка, активная блокировка, подводные камни, функциональные элементы, параллельные потоки данных, фьючерсы и промисы
 
 Слайды: session6.pdf; код: code\concurrent6\concurrent6\src\concurrent6\ (Deadlock, DeadlockMethod, LivelockWithLocks, Streams)
 
-## Сложности concurrency
-- **Non-deterministic** выполнение — обычное дело.
+## Сложности параллелизма (concurrency)
+- **Недетерминированное** (non-deterministic) выполнение — обычное дело.
   - EN: *Non-deterministic execution is common*
-- Отладка может менять результат программы — **"Heisenbug"**.
+- Отладка может менять результат программы — **«гейзенбаг»** (Heisenbug).
   - EN: *Debugging can change the result of the program ("Heisenbug")*
 
-## Deadlock
+## Взаимная блокировка (deadlock)
 
-- Deadlock — поток **никогда не завершается** (заблокирован навсегда). На практике трудно отличить от очень долгого потока. Обычно возникает при **взаимодействии двух и более потоков**.
+- **Взаимная блокировка** (deadlock) — поток **никогда не завершается** (заблокирован навсегда). На практике её трудно отличить от очень долго работающего потока. Обычно возникает при **взаимодействии двух и более потоков**.
   - EN: *A deadlock is when a thread never finishes. In practice, it may be hard to distinguish a real deadlock from a thread taking very long*
   - EN: *Typically, deadlocks come from interaction of threads - so there is a deadlock typically in two or more threads*
-- (Уточнение, не на слайдах) Классические **условия Коффмана** — deadlock возможен только если одновременно: (1) **mutual exclusion**, (2) **hold and wait** (держит ресурс и ждёт другой), (3) **no preemption** (ресурс нельзя отнять), (4) **circular wait** (цикл ожидания). Сломать любое ⇒ deadlock невозможен; единый порядок захвата ломает circular wait.
+- (Уточнение, не на слайдах) Классические **условия Коффмана** — взаимная блокировка возможна, только если одновременно выполнены: (1) **взаимное исключение** (mutual exclusion), (2) **удержание и ожидание** (hold and wait: поток держит ресурс и ждёт другой), (3) **отсутствие вытеснения** (no preemption: ресурс нельзя отнять), (4) **циклическое ожидание** (circular wait). Нарушить любое из них ⇒ взаимная блокировка невозможна; единый порядок захвата нарушает циклическое ожидание.
   - EN: *Coffman conditions: a deadlock can only occur if mutual exclusion, hold and wait, no preemption and circular wait hold at the same time; breaking any one of them prevents deadlock* **[доп.]**
 
-Классический пример ("crossed" locks):
+Классический пример («перекрёстные» блокировки):
 ```java
 final String r1 = "deadlock", r2 = "example";
 Thread t1 = new Thread() { public void run() {
@@ -31,23 +31,23 @@ t1.start(); t2.start();
 ```
 EN: *Classic example: Notice the locks are "crossed"*
 
-- Обычно печатается "Thread 1: Locked r2", "Thread 2: Locked r1" (в любом порядке) и программа **виснет**.
-- **Гарантирован ли deadlock? Нет** — если один поток успеет захватить оба монитора до старта второго, всё завершится. `sleep(100)` делает deadlock практически неизбежным, но не гарантирует.
+- Обычно печатается "Thread 1: Locked r2", "Thread 2: Locked r1" (в любом порядке), и программа **зависает**.
+- **Гарантирована ли взаимная блокировка? Нет** — если один поток успеет захватить оба монитора до старта второго, всё завершится. `sleep(100)` делает блокировку практически неизбежной, но не гарантирует её.
   - EN: *The deadlock is not guaranteed: if one thread acquires both locks before the other thread starts, both finish; sleep(100) only makes the deadlock very likely* **[доп.]**
-- Если поменять порядок захвата так, чтобы оба брали в **одном порядке** (r1, потом r2) — deadlock **невозможен**.
-- (Уточнение) синхронизация на строковых литералах — плохая практика: литералы interned, тот же объект может использоваться где угодно.
+- Если поменять порядок захвата так, чтобы оба потока брали мониторы в **одном порядке** (r1, потом r2), — взаимная блокировка **невозможна**.
+- (Уточнение) синхронизация на строковых литералах — плохая практика: литералы интернируются (interned), и тот же объект может использоваться где угодно.
 
 Рекомендации:
-- Избегать **nested synchronization** (реальные случаи редки); лучше вообще избегать нескольких синхронизаций в одном потоке.
+- Избегать **вложенной синхронизации** (nested synchronization; реальные случаи редки); лучше вообще избегать нескольких синхронизаций в одном потоке.
   - EN: *Avoid nested synchronization (real use cases are rare). Better, avoid multiple synchronizations in one thread*
-- Если нужно — потоки должны брать одни и те же locks **в одном порядке**.
+- Если это нужно — потоки должны брать одни и те же блокировки **в одном порядке**.
   - EN: *If needed, make sure multiple threads using the same locks do them in the same order (notice in the example, a change in order makes the deadlock impossible)*
-- Не делать долгих задач в synchronized-методах, которым синхронизация не нужна.
+- Не выполнять долгие задачи в synchronized-методах, если самой задаче синхронизация не нужна.
   - EN: *Avoid doing long tasks in synchronized methods which do not need to be synchronized*
-- **Timeouts**: `join(timeout)`; `Lock.tryLock(time, unit)`; для `synchronized` **таймаута нет**. Но просто игнорировать проблему может вызвать другие.
+- **Таймауты** (timeouts): `join(timeout)`; `Lock.tryLock(time, unit)`; для `synchronized` **таймаута нет**. Но если просто игнорировать проблему, можно получить другие.
   - EN: *Sometimes, timeouts may help. If a join is the issue, it can be combined with a timeout. The Lock object has a tryLock with timeout. No timeout possible for synchronized keyword. Of course, just ignoring the issue may cause other problems*
 
-**Deadlock через synchronized-методы** (DeadlockMethod) — обычно не прямо из кода, но можно сконструировать (довольно искусственно):
+**Взаимная блокировка через synchronized-методы** (DeadlockMethod) — обычно не возникает прямо из кода, но её можно сконструировать (довольно искусственно):
 ```java
 class A { synchronized void methodA(B b) { b.last(); }  synchronized void last() {...} }
 class B { synchronized void methodB(A a) { a.last(); }  synchronized void last() {...} }
@@ -56,30 +56,30 @@ class B { synchronized void methodB(A a) { a.last(); }  synchronized void last()
 ```
 EN: *Is it possible to get a deadlock from a synchronized method? Typically not from the code directly, but such code can be produced (see example DeadlockMethod). This is relatively artificial*
 
-- Возможен deadlock (не гарантирован — зависит от тайминга).
+- Взаимная блокировка возможна (но не гарантирована — зависит от таймингов).
 
-**Диагностика**: `jstack`, Java Mission Control (JMC), VisualVM, `jcmd`, `jconsole` (GUI и CLI); на Linux `kill -3 <pid>` печатает thread dump; сторонние/коммерческие инструменты. Ищем потоки, **заблокированные (BLOCKED) длительное время**.
+**Диагностика**: `jstack`, Java Mission Control (JMC), VisualVM, `jcmd`, `jconsole` (графические и консольные); на Linux `kill -3 <pid>` печатает дамп потоков (thread dump); есть сторонние и коммерческие инструменты. Ищем потоки, **заблокированные (BLOCKED) в течение долгого времени**.
 
 EN: *Java offers the jstack, Java Mission Control (JMC), visualvm, jcmd, and jconsole tools. On Linux, kill -3 also produces thread information. We are looking for threads which are blocked over longer periods*
 
-## Livelock
+## Активная блокировка (livelock)
 
-- Livelock — поток никогда не завершается, **хотя не заблокирован** (активно работает, но без прогресса). Как и deadlock — от неправильного взаимодействия потоков.
+- **Активная блокировка** (livelock) — поток никогда не завершается, **хотя и не заблокирован** (активно работает, но без продвижения). Как и взаимная блокировка, возникает из-за неправильного взаимодействия потоков.
   - EN: *Livelock means that a thread never finishes, whilst it is not blocked. Similar to the deadlock, this can be the case if two threads interact in a wrong way*
-- LivelockWithLocks: два `ReentrantLock(true)` (fair). T1: берёт lock1, спит 50 мс, `lock2.tryLock()`; не удалось ⇒ отпускает lock1 и повторяет. T2 симметрично (lock2, затем lock1). Оба "вежливо" уступают и повторяют синхронно ⇒ бесконечно печатают "cannot acquire ..., releasing ...".
+- LivelockWithLocks: два `ReentrantLock(true)` (справедливые). T1: берёт lock1, спит 50 мс, вызывает `lock2.tryLock()`; если не удалось ⇒ отпускает lock1 и повторяет. T2 симметрично (lock2, затем lock1). Оба «вежливо» уступают и повторяют синхронно ⇒ бесконечно печатают "cannot acquire ..., releasing ...".
   - EN: *Each thread holds one lock, fails tryLock() on the other, releases its own lock and retries; both retry in the same rhythm, so they keep running without progress* **[доп.]**
   - (Замечание к коду) результат `lock1.tryLock(50, ms)` игнорируется — если захват не удался, последующий `unlock()` бросит `IllegalMonitorStateException`.
-  - Лечение (общее): случайная задержка (random backoff) перед повтором, единый порядок захвата.
-- Гораздо чаще на практике: ресурс повторно пытаются получить / ошибочное действие повторяется **бесконечно** (повторная отправка сообщения как единственный вариант, сбой доступа к диску). Это проблема **error handling** — бывает и в однопоточных программах.
+  - Лечение (в общем случае): случайная задержка перед повтором (random backoff), единый порядок захвата.
+- Гораздо чаще на практике бывает так: ресурс снова и снова пытаются получить или ошибочное действие повторяется **бесконечно** (повторная отправка сообщения как единственный вариант, сбой доступа к диску). Это проблема **обработки ошибок** (error handling) — она бывает и в однопоточных программах.
   - EN: *A lot more common in practice are situations where some sort of resources are repeatedly tried or erroneous actions are repeated ad infinitum. This is a problem of error handling - it can also happen in non-multithreaded environments*
-- Обнаружение: те же инструменты, что для deadlock; искать потоки, **постоянно активные в одних и тех же строках кода**. Часто очень сложно.
+- Обнаружение: те же инструменты, что и для взаимной блокировки; искать потоки, **постоянно активные в одних и тех же строках кода**. Часто это очень сложно.
   - EN: *Same tools as for deadlocks, watch out for threads active in similar lines of code all the time. This is often very tricky*
 
 ## Другие проблемы
 
-- **Race conditions** — решение: синхронизация или **atomic objects**.
+- **Состояния гонки** (race conditions) — решение: синхронизация или **атомарные объекты** (atomic objects).
   - EN: *Race conditions - Synchronization or use of atomic objects is normally the solution here*
-- Thread-safe объекты **не решают всё** — check-then-act:
+- Потокобезопасные объекты **решают не всё** — пример «проверить, затем действовать» (check-then-act):
   - EN: *Using thread-safe objects is also useful, but don't assume they solve every problem. Whilst list here is a thread-safe object, the if statement can be a problem*
 ```java
 List<String> list = Collections.synchronizedList(new ArrayList<>());
@@ -88,9 +88,9 @@ if (!list.contains("foo")) {   // каждый вызов атомарен, но
 }
 // исправление: synchronized (list) { if (!list.contains("foo")) list.add("foo"); }
 ```
-- Несколько synchronized-методов синхронизируются **на одном объекте (this)** — часто нежелательно (независимые операции блокируют друг друга; лучше отдельные lock-объекты).
+- Несколько synchronized-методов синхронизируются **на одном объекте (this)** — часто это нежелательно (независимые операции блокируют друг друга; лучше завести отдельные объекты блокировки).
   - EN: *Several synchronized methods all synchronize on the same object - that is often not desired*
-- **Inconsistent object states** — использовать `volatile`, если переменную используют несколько потоков.
+- **Несогласованные состояния объектов** (inconsistent object states) — использовать `volatile`, если к переменной обращаются несколько потоков.
   - EN: *Inconsistent object states - use volatile if several threads access a variable*
 - **Не менять объект, на котором синхронизируешься**:
   - EN: *Do not change the object you are synchronizing on*
@@ -98,18 +98,18 @@ if (!list.contains("foo")) {   // каждый вызов атомарен, но
 synchronized (foo) { foo = new Foo(); }   // другие потоки синхронизируются уже на другом объекте ⇒ нет взаимного исключения
 ```
 
-## Functional elements
+## Функциональные элементы (functional elements)
 
-- Функциональное программирование (functional programming): всё — чистые математические функции, выход зависит **только от входа**; **нет состояния и side effects**. Чисто функциональные: Haskell; Scala — Java-derived с функциональными элементами (не чисто).
+- **Функциональное программирование** (functional programming): всё записывается чистыми математическими функциями, результат зависит **только от входных данных**; **нет состояния и побочных эффектов** (side effects). Чисто функциональный язык — Haskell; Scala — язык, производный от Java, с функциональными элементами (не чисто функциональный).
   - EN: *Functional programming is a programming style where everything is written in purely mathematical functions, where output is the result of input only. No state variables or side effects*
   - EN: *There are purely functional programming languages like Haskell. Scala is a Java-derived language with functional elements (but not purely functional)*
-- В Java функции — **first-class citizens** (lambda, method references `Person::getAge`). Отсутствие shared mutable state делает concurrency проще.
+- В Java функции — **полноправные объекты** (first-class citizens: лямбды, ссылки на методы `Person::getAge`). Отсутствие общего изменяемого состояния упрощает параллельное программирование.
   - EN: *In functional programming, functions are first class citizens, i.e. they are a data type*
   - EN: *Java has functional elements as well nowadays. Here, we look at how we can use those elements to make concurrency easy*
 
-## Streams (Stream API)
+## Потоки данных (streams, Stream API)
 
-- Stream — **обёртка вокруг источника данных**; не хранит и не изменяет данные, а делает их доступными для функциональных операций. Не I/O-элемент (но можно с файлами).
+- **Поток данных** (stream) — **обёртка вокруг источника данных**; он не хранит и не изменяет данные, а делает их доступными для функциональных операций. Это не элемент ввода-вывода (но его можно использовать с файлами).
   - EN: *A stream is wrapper round a data source. It does not store data or manipulate them, but makes them available for functional-style operations*
   - EN: *Functional streams are not an I/O element (but they can be used with files)*
 - Создание:
@@ -124,32 +124,32 @@ new Random().doubles(3);
 Stream.iterate(2, i -> i * 2);  // бесконечный stream
 // также через Supplier<> (Stream.generate)
 ```
-- Вычисление **lazy** — делается только нужная работа (без terminal operation ничего не выполняется).
+- Вычисление **ленивое** (lazy) — делается только нужная работа (без терминальной операции ничего не выполняется).
   - EN: *There are also infinite streams. Evaluation is generally lazy, meaning only work needed is done*
-- По умолчанию stream **не параллельный**; `list.parallelStream()` (или `.parallel()`) — параллельный (печать `Thread.currentThread().getName()` покажет `main` и `ForkJoinPool.commonPool-worker-N`).
+- По умолчанию поток данных **не параллельный**; `list.parallelStream()` (или `.parallel()`) — параллельный (печать `Thread.currentThread().getName()` покажет `main` и `ForkJoinPool.commonPool-worker-N`).
   - EN: *A Stream by default is not parallel. But it can be made parallel (parallelStream())*
 
 Операции:
-- `forEach()` — применить функцию к каждому элементу (terminal); в parallel — **случайный порядок**, для порядка — `forEachOrdered()`.
+- `forEach()` — применить функцию к каждому элементу (терминальная операция); в параллельном режиме — **случайный порядок**, для сохранения порядка — `forEachOrdered()`.
   - EN: *foreach() applies a function to each element (remember functions are data types, so we can supply a function as an argument)*
   - EN: *forEach() returns elements in random order in parallel, use forEachOrdered() if order is needed*
-- `map()` — новый stream, функция к каждому элементу.
+- `map()` — новый поток данных, функция применяется к каждому элементу.
   - EN: *map() produces a new stream after applying a function to each element of the original stream*
-- `filter()` — оставляет элементы, для которых predicate (boolean) истинен.
+- `filter()` — оставляет элементы, для которых предикат (функция, возвращающая boolean) истинен.
   - EN: *filter() removes elements from the stream, it takes a function which return a boolean*
-- `collect()` — обратно в List и т.п. (`collect(Collectors.toList())`).
+- `collect()` — собирает обратно в List и т.п. (`collect(Collectors.toList())`).
   - EN: *collect() puts a stream back into e. g. a List*
-- `flatMap()` — убирает "слой" (`Stream<List<String>>` → `Stream<String>`); функция может вернуть несколько значений.
+- `flatMap()` — убирает «слой» (`Stream<List<String>>` → `Stream<String>`); функция может вернуть несколько значений.
   - EN: *flatMap() removes a "layer" from a data structure like Stream<List<String>>. Can also take functions which return more than one value and produce a new flat stream*
-- `peek()` — как forEach, но **не terminal** (для отладки).
+- `peek()` — как forEach, но операция **не терминальная** (для отладки).
   - EN: *peek() is like foreach, but it doesn't terminate*
-- Агрегаты: `sum(), average(), min(), max(), count()`.
+- Агрегатные функции: `sum(), average(), min(), max(), count()`.
   - EN: *Aggregate functions like sum(), average(), min(), max()*
 - `skip()`, `limit()`; `allMatch`, `anyMatch`, `noneMatch`.
   - EN: *skip() and limit() can remove elements. allMatch, anyMatch, and noneMatch tells if elements are contained*
-- `reduce()` — аккумуляция: `integers.stream().reduce(0, (a, b) -> a + b)`. Map + reduce дали имя парадигме MapReduce (но это немного другое).
+- `reduce()` — накопление (аккумуляция): `integers.stream().reduce(0, (a, b) -> a + b)`. Map + reduce дали имя парадигме MapReduce (но это немного другое).
   - EN: *reduce() performs an accumulator operation. Map and reduce gave the name to the MapReduce programming paradigm, but this is something slightly different*
-- `sorted()` — сортировка по comparator — **не lazy** (stateful, нужно увидеть всё).
+- `sorted()` — сортировка с помощью компаратора — **не ленивая** (операция с состоянием: нужно увидеть все элементы).
   - EN: *Sorted() sort the stream using a comparator - this does not work lazy*
 
 Примеры:
@@ -161,22 +161,22 @@ boolean all = roster.stream().map(p -> p.getName()).allMatch(s -> s.startsWith("
 IntStream nv = IntStream.of(1,2,3,4).flatMap(v -> Arrays.asList(v*v, v*v*v, v+1).stream().mapToInt(Integer::intValue));
 // nv: 1,1,2, 4,8,3, 9,27,4, 16,64,5
 ```
-- (Замечание к коду Streams.java) `roster` пуст ⇒ `average()` даёт пустой `OptionalDouble`, `getAsDouble()` бросит `NoSuchElementException`.
-- Parallel streams используют **fork/join framework** (common pool). Деление данных — **Spliterator** (итератор по chunk'у stream). Обычно явно не нужен.
+- (Замечание к коду Streams.java) `roster` пуст ⇒ `average()` даёт пустой `OptionalDouble`, и `getAsDouble()` бросит `NoSuchElementException`.
+- Параллельные потоки данных используют **фреймворк fork/join** (общий пул, common pool). Данные делит **Spliterator** (итератор по куску потока данных). Обычно явно он не нужен.
   - EN: *Streams use the fork/join framework for parallel execution. Something called a Spliterator is used for this - basically this is an iterator over a chunk of the stream. Normally, there is no need to use them explicitly*
-- (Уточнение) лямбды в parallel stream не должны изменять общее состояние (напр. `list.add` в `forEach` на ArrayList — race); результат `reduce` корректен только с ассоциативной операцией и нейтральным identity.
+- (Уточнение) лямбды в параллельном потоке данных не должны изменять общее состояние (напр. `list.add` в `forEach` на ArrayList — гонка); результат `reduce` корректен только при ассоциативной операции и нейтральном начальном значении (identity).
   - EN: *Lambdas in a parallel stream must not modify shared state, and reduce() gives a correct result only with an associative operation and a neutral identity value* **[доп.]**
 
-## Futures, Promises, Delays, Deferreds
+## Фьючерсы, промисы, отложенные значения (futures, promises, delays, deferreds)
 
-- По сути одно и то же (точный смысл зависит от языка): объект — **placeholder для результата, который ещё не готов**. Используются в concurrency, сетевых операциях и т.д.
+- По сути одно и то же (точный смысл зависит от языка): объект — **заместитель (placeholder) для результата, который ещё не готов**. Используются в параллельном программировании, сетевых операциях и т.д.
   - EN: *Future, Promise, Delay or Deferred largely refers to the same thing. The exact meaning depends on context (programming language etc.)*
   - EN: *They mean a mechanism where an object serves as a placeholder for a result yet to arrive. Are often used with concurrency, but also network operations etc.*
-- В Java (и Scala) различие:
+- В Java (и Scala) их различают:
   - EN: *Java (and Scala and some other languages) have a distinction between a future and a promise*
-  - **Future** (Java 5) — **read-only** ссылка на ещё не вычисленное значение; читается, когда готово (`executor.submit(callable)`).
+  - **Future** (Java 5) — ссылка **только для чтения** на ещё не вычисленное значение; его можно прочитать, когда оно готово (`executor.submit(callable)`).
     - EN: *A Future (Java 5) is a read-only reference to a yet-to-be-computed value. The values can be read once ready*
-  - **CompletableFuture** (Java 8) — по сути Java-**Promise**: можно **завершить вручную** и строить цепочки; сложный, но мощный.
+  - **CompletableFuture** (Java 8) — по сути **промис** (Promise) в Java: его можно **завершить вручную** и строить цепочки; сложный, но мощный.
     - EN: *A CompletableFuture (Java 8, largely Java for a Promise) is a more complex framework allowing different scenarios*
 
 ```java
@@ -215,28 +215,28 @@ EN: *We can chain executions (thenCompose): the result is supplied to another su
 
 EN: *For more than two executions in parallel, allOf is helpful (combinedFuture.get() waits for all)*
 
-- **thenApply vs thenCompose**: thenApply(fn: T→U) ⇒ `CF<U>`; если fn возвращает CF, получим `CF<CF<U>>`; thenCompose(fn: T→CF<U>) "сплющивает" в `CF<U>`.
+- **thenApply или thenCompose**: thenApply(fn: T→U) ⇒ `CF<U>`; если fn сама возвращает CF, получится `CF<CF<U>>`; thenCompose(fn: T→CF<U>) «сплющивает» результат в `CF<U>`.
   - EN: *thenApply maps the result with a plain function, while thenCompose takes a function that itself returns a CompletableFuture and flattens it, so no nested CompletableFuture<CompletableFuture<U>> appears* **[доп.]**
-- Обработка ошибок (error handling):
+- **Обработка ошибок** (error handling):
   - EN: *There are various options for error handling*
-  - `handle((result, ex) -> ...)` — получает результат **или** исключение, **может вернуть новый результат**;
+  - `handle((result, ex) -> ...)` — получает результат **или** исключение и **может вернуть новый результат**;
     - EN: *The handle() method gets either a result or an Exception and can return a new result*
-  - `whenComplete((result, ex) -> ...)` — получает то же, но **ничего не возвращает** (напр. печать);
+  - `whenComplete((result, ex) -> ...)` — получает то же самое, но **ничего не возвращает** (например, только печатает);
     - EN: *whenComplete() gets either a result or an Exception, but cannot return anything (it can e.g. print)*
   - `exceptionally(ex -> ...)` — выполняется **только при исключении**.
     - EN: *exceptionally() is only executed when an Exception happens*
 
-## Project Loom
+## Проект Loom (Project Loom)
 
-- Попытка переработать concurrency в Java. Центральное — **virtual threads**: лёгкие потоки внутри JVM, хороши для **IO-heavy** приложений, менее — для compute-intensive.
+- Попытка переработать поддержку параллелизма в Java. Центральное понятие — **виртуальные потоки** (virtual threads): лёгкие потоки внутри JVM, хорошо подходят для приложений **с большим объёмом ввода-вывода** (IO-heavy), хуже — для задач с интенсивными вычислениями.
   - EN: *There are attempts to overhaul concurrency support in Java. The is called Project Loom. Central are virtual threads. These are lightweight threads within the Java VM, very suitable for IO-heavy applications, less so for compute intense problems*
-- **Structured concurrency** — упрощает зависимости между потоками и обработку ошибок.
+- **Структурированный параллелизм** (structured concurrency) упрощает зависимости между потоками и обработку ошибок.
   - EN: *Structured concurrency eases thread dependencies and error handling*
 
-## Summary
-- Concurrency добавляет сложность; deadlocks и livelocks — частые проблемы; хорошие практики минимизируют их, при необходимости — искать инструментами.
+## Итоги (summary)
+- Параллелизм добавляет сложности; взаимные и активные блокировки — частые проблемы; хорошие практики сводят их к минимуму, а при необходимости их ищут инструментами.
   - EN: *Concurrency introduces additional complexity. Deadlocks and livelocks are common problems. There is good practice to minimize them, but if necessary, they need to be spotted using tools*
-- Streams делают параллельный код очень простым.
+- Потоки данных (streams) делают написание параллельного кода очень простым.
   - EN: *Streams can make writing of parallel code very easy*
-- CompletableFutures — ещё один способ concurrency в Java: мощный, но сложный.
+- CompletableFuture — ещё один способ параллельного программирования в Java: мощный, но сложный.
   - EN: *CompletableFutures are yet another way to do concurrency in Java. They are very powerful, but also complicated*

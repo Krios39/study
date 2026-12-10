@@ -1,8 +1,8 @@
-# Лекция 07: Introduction to C++
+# Лекция 07: Введение в C++ (Introduction to C++)
 
-Слайды: нет (live demo); код: code\cpp1, code\cpp2, code\cpp3
+Слайды: нет (живая демонстрация); код: code\cpp1, code\cpp2, code\cpp3
 
-Конспект составлен **только по примерам кода** из демо.
+Конспект составлен **только по примерам кода** из демонстрации.
 
 ## Базовая программа (cpp1/hello.cpp)
 ```cpp
@@ -15,19 +15,19 @@ int main() {
     return EXIT_SUCCESS;
 }
 ```
-- Компилируется в нативный код (native code) (в отличие от Java bytecode/JVM), напр. `g++ hello.cpp -o hello`.
+- Компилируется в **машинный код** (native code), в отличие от байт-кода Java для JVM; например, `g++ hello.cpp -o hello`.
   - EN: *C++ is compiled to native machine code, not to bytecode for a virtual machine as in Java* **[доп.]**
-- `cout <<` — вывод, `cerr <<` — поток ошибок, `endl` — перевод строки + flush.
+- `cout <<` — вывод, `cerr <<` — поток ошибок, `endl` — перевод строки и сброс буфера (flush).
   - EN: *cout is the standard output stream, cerr the standard error stream, and endl writes a newline and flushes the stream* **[доп.]**
 
-## Header и source (cpp1/functions.h, functions.cpp)
+## Заголовочный и исходный файлы (header и source, cpp1/functions.h, functions.cpp)
 - `.h` — **объявление** (declaration): `long minimum(long a, long b);`
   - EN: *A header file (.h) contains declarations: the function signature without the body* **[доп.]**
-- `.cpp` — **тело** (definition). `#include "functions.h"` — свои заголовки в кавычках, системные в `<>`.
+- `.cpp` — **определение**, тело функции (definition). `#include "functions.h"` — свои заголовки подключаются в кавычках, системные — в `<>`.
   - EN: *The source file (.cpp) contains the definition (the body). Own headers are included with quotes, system headers with angle brackets* **[доп.]**
 - Функция должна быть **объявлена до использования**.
   - EN: *A function must be declared before it is used* **[доп.]**
-- В params.cpp `minimum` определена прямо в файле и внутри делает `a = 6;` — параметры передаются **по значению (pass by value)**, изменение копии не влияет на вызывающего.
+- В params.cpp `minimum` определена прямо в файле и внутри делает `a = 6;` — параметры передаются **по значению** (pass by value), и изменение копии не влияет на вызывающий код.
   - EN: *Parameters are passed by value: the function works on a copy, so changing it does not affect the caller* **[доп.]**
 
 ## Аргументы командной строки (command-line arguments) (cpp1/params.cpp)
@@ -61,22 +61,22 @@ EN: *& takes the address of a variable, * dereferences a pointer, and -> accesse
 
 EN: *Memory allocated with new must be freed with delete; there is no garbage collector, so memory that is never deleted is a memory leak* **[доп.]**
 
-- Модификаторы доступа (access specifiers) — секциями `private:` / `public:`.
+- **Модификаторы доступа** (access specifiers) записываются секциями `private:` / `public:`.
   - EN: *Access specifiers are written as sections: private: and public:* **[доп.]**
-- Объекты могут жить **на стеке (stack)** (автоматически уничтожаются) или **в heap** через `new` (нужен `delete`).
+- Объекты могут жить **на стеке** (stack; уничтожаются автоматически) или **в куче** (heap) через `new` (тогда нужен `delete`).
   - EN: *Objects can live on the stack, where they are destroyed automatically at the end of the scope, or on the heap via new, where they need delete* **[доп.]**
 
-## Указатели vs ссылки (pointers vs references) (cpp3/functions.cpp)
+## Указатели и ссылки (pointers vs references) (cpp3/functions.cpp)
 ```cpp
 void change(int* y) { *y = 6; }      // через указатель
 void swap(int &x, int &y) { int t = x; x = y; y = t; }   // по ссылке
 int* x = new int; *x = 5; change(x); // *x == 6
 int a = 6, b = 7; swap(a, b);        // печатает "76"
 ```
-- Передача **по значению** (копия), **по указателю** (`int*`, надо `*` для доступа), **по ссылке** (`int&`, синтаксис как у обычной переменной, меняет оригинал).
+- Передача **по значению** (копия), **по указателю** (`int*`, для доступа нужен `*`), **по ссылке** (`int&`, синтаксис как у обычной переменной, изменяет оригинал).
   - EN: *Pass by value copies the argument; pass by pointer passes an address that must be dereferenced; pass by reference makes the parameter an alias of the original, used like a normal variable* **[доп.]**
 
-## Templates (cpp3/demo1.cpp, demo3.cpp)
+## Шаблоны (templates) (cpp3/demo1.cpp, demo3.cpp)
 ```cpp
 template <typename T>
 T getMin(T a, T b) { return (a < b) ? a : b; }
@@ -92,10 +92,10 @@ public:
     float length() { return p1.distanceFrom(p2); }   // T обязан иметь distanceFrom
 };
 ```
-- Шаблоны — generic-код, инстанцируется на этапе компиляции (compile time) для конкретного типа; требования к T проверяются при инстанцировании ("duck typing" на компиляции).
+- **Шаблоны** — обобщённый код (generic), который компилятор конкретизирует (инстанцирует) на этапе компиляции для конкретного типа; требования к T проверяются при инстанцировании («утиная типизация», duck typing, во время компиляции).
   - EN: *Templates are generic code that the compiler instantiates at compile time for each concrete type; the requirements on T are checked at instantiation* **[доп.]**
 
-## STL-контейнеры (cpp3/demo2.cpp, demo4.cpp)
+## Контейнеры STL (cpp3/demo2.cpp, demo4.cpp)
 ```cpp
 vector<string> v; v.push_back(la); string s = v[0];
 stack<int> st; st.push(7); int top = st.top();
@@ -107,9 +107,9 @@ while (it != c.end()) { float k = *it; it++; }   // итераторы
 EN: *The STL provides containers such as vector and stack; they can be traversed with a range-based for loop or with iterators from begin() to end()* **[доп.]**
 
 ## Отличия от Java (по примерам)
-- Нет JVM, нет garbage collector — `new`/`delete` вручную; указатели есть (в Java — нет).
+- Нет JVM, нет **сборщика мусора** (garbage collector) — `new`/`delete` вручную; есть указатели (в Java их нет).
   - EN: *C++ has no JVM and no garbage collector: memory is managed manually with new and delete, and there are pointers* **[доп.]**
-- Объекты могут быть значениями на стеке; в Java объекты всегда в heap через ссылки.
+- Объекты могут быть значениями на стеке; в Java объекты всегда лежат в куче, и к ним обращаются через ссылки.
   - EN: *In C++ objects can be values on the stack, while in Java objects are always on the heap and accessed through references* **[доп.]**
-- Header/source разделение; templates вместо generics.
+- Разделение на заголовочные и исходные файлы; **шаблоны** (templates) вместо **обобщений** (generics).
   - EN: *C++ separates headers and source files and uses templates instead of generics* **[доп.]**

@@ -6,58 +6,58 @@
 
 ---
 
-## 1. Kernel и compute kernel
+## 1. Ядро и вычислительное ядро (kernel и compute kernel)
 
-- **Kernel** — программа, которая **дублируется на compute devices**: **множество экземпляров** kernel выполняются параллельно и обрабатывают массив данных.
+- **Ядро** (kernel) — программа, которая **дублируется на вычислительных устройствах** (compute devices): **множество экземпляров** ядра выполняются параллельно и обрабатывают массив данных.
   - EN: *A kernel is a program that gets duplicated on compute devices, and multiple instances of the kernel run in parallel to process a data array.*
-- Проще говоря, **OpenCL kernel** — код, предназначенный для выполнения на **GPU**.
+- Проще говоря, **ядро OpenCL** — код, предназначенный для выполнения на **GPU**.
   - EN: *In other words, an OpenCL Kernel is code designed to execute on a GPU.*
-- **Compute shader в OpenGL** — тоже вид kernel, но он выполняется **внутри 3D graphics pipeline**.
+- **Вычислительный шейдер в OpenGL** (compute shader) — тоже вид ядра, но он выполняется **внутри конвейера 3D-графики** (3D graphics pipeline).
   - EN: *The compute shader in OpenGL is a type of kernel that is executed on the 3D graphics pipeline.*
-- **Compute kernel в OpenCL** **не является частью** 3D graphics pipeline.
+- **Вычислительное ядро в OpenCL** (compute kernel) **не является частью** конвейера 3D-графики.
   - EN: *The compute kernel in OpenCL is not part of the 3D graphics pipeline.*
 
-## 2. NDRange и work-items
+## 2. NDRange и рабочие элементы (work-items)
 
-- **NDRange** задаёт **число work-items** на compute device (N-мерное пространство индексов, N = 1, 2, 3; оси Dimension X/Y/Z).
+- **NDRange** задаёт **число рабочих элементов** (work-items) на вычислительном устройстве (N-мерное пространство индексов, N = 1, 2, 3; оси Dimension X/Y/Z).
   - EN: *NDRange is to specify the number of work items on a compute device.*
-- Work-items делятся на **work-groups**. Это уровень **software**.
+- Рабочие элементы делятся на **рабочие группы** (work-groups). Это **программный** уровень.
   - EN: *Work items are divided into work groups.*
-- Work-group делится на **wavefronts**. Это уровень **hardware (AMD)**, размер зависит от железа (HW-specific size). **[доп.]** У NVIDIA аналог — warp (32).
+- Рабочая группа делится на **волновые фронты** (wavefronts). Это **аппаратный** уровень (у AMD), размер зависит от оборудования. **[доп.]** У NVIDIA аналог — warp (32).
   - EN: *Work group divided into wavefronts.*
-- **Wavefront** — группа work-items, которые выполняются одновременно.
+- **Волновой фронт** — группа рабочих элементов, которые выполняются одновременно.
   - EN: *Wavefront is a group of work items.*
 
 Иерархия: `NDRange ⊃ work-group ⊃ wavefront ⊃ work-item`.
 
-## 3. Thread structure: built-in функции
+## 3. Структура потоков (thread structure): встроенные функции
 
-Каждый work-item может узнать свой **global ID** по каждому измерению:
+Каждый рабочий элемент (work-item) может узнать свой **глобальный ID** (global ID) по каждому измерению:
 
 EN: *Threads can determine their global ID in each dimension.*
 - `get_global_id(dim)`, `get_global_size(dim)`
 - Пример для 2D (матрица): `get_global_id(0) = row`, `get_global_id(1) = column`.
 
-Или свой **ID work-group** и **ID внутри work-group**:
+Или **ID своей рабочей группы** (work-group) и **ID внутри рабочей группы**:
 
 EN: *Or they can determine their work-group ID and ID within the workgroup.*
 - `get_group_id(dim)`, `get_num_groups(dim)`, `get_local_id(dim)`, `get_local_size(dim)`
 - `get_global_size(0) == get_num_groups(0) * get_local_size(0)`
 
-| Function | Description |
+| Функция | Описание |
 |---|---|
 | `uint get_work_dim()` | число измерений |
-| `get_global_id(uint dim)` | ID текущего work-item, $[0, WI)$ |
-| `get_global_size(uint dim)` | общее число work-items $WI$ |
-| `get_global_offset(uint dim)` | offset, заданный в `clEnqueueNDRangeKernel` |
-| `get_group_id(uint dim)` | ID текущей work-group, $[0, WG)$ |
-| `get_local_id(uint dim)` | ID work-item внутри группы, $[0, WI/WG)$ |
-| `get_local_size(uint dim)` | work-items в группе $= WI/WG$ |
-| `get_num_groups(uint dim)` | число work-groups $WG$ |
+| `get_global_id(uint dim)` | ID текущего рабочего элемента, $[0, WI)$ |
+| `get_global_size(uint dim)` | общее число рабочих элементов $WI$ |
+| `get_global_offset(uint dim)` | смещение (offset), заданное в `clEnqueueNDRangeKernel` |
+| `get_group_id(uint dim)` | ID текущей рабочей группы, $[0, WG)$ |
+| `get_local_id(uint dim)` | ID рабочего элемента внутри группы, $[0, WI/WG)$ |
+| `get_local_size(uint dim)` | рабочих элементов в группе $= WI/WG$ |
+| `get_num_groups(uint dim)` | число рабочих групп $WG$ |
 
-**[доп.]** Без offset: `get_global_id(d) = get_group_id(d) * get_local_size(d) + get_local_id(d)`.
+**[доп.]** Без смещения: `get_global_id(d) = get_group_id(d) * get_local_size(d) + get_local_id(d)`.
 
-## 4. Memory model
+## 4. Модель памяти (memory model)
 
 ```
 ┌──────────── OpenCL Device ────────────┐
@@ -70,41 +70,41 @@ EN: *Or they can determine their work-group ID and ID within the workgroup.*
                  ↕
            Host Memory (Host)
 ```
-- **Buffer object** — блок памяти, выделенный OpenCL-программой. Обычно хранит входные и выходные данные work-items.
+- **Объект-буфер** (buffer object) — блок памяти, выделенный программой OpenCL. Обычно хранит входные и выходные данные рабочих элементов.
   - EN: *Buffer object is a block of memory allocated by an OpenCL program. Usually, it stores the input/output data that will be processed/generated by work items.*
-- **Constant memory** — часть памяти устройства, **read-only** (`__constant`).
+- **Константная память** (constant memory) — часть памяти устройства, **только для чтения** (`__constant`).
   - EN: *Constant memory is part of the compute device memory and is read-only.*
-- **Global memory** — часть памяти устройства. **Любой work-item может читать и писать любое место.** Объём узнают через `clGetDeviceInfo()` (`CL_DEVICE_GLOBAL_MEM_SIZE`).
+- **Глобальная память** (global memory) — часть памяти устройства. **Любой рабочий элемент может читать и писать в любое место.** Объём узнают через `clGetDeviceInfo()` (`CL_DEVICE_GLOBAL_MEM_SIZE`).
   - EN: *Global memory is part of the computing device's memory. Any work item can read/write any location within the global memory. To find out the amount of global memory, call clGetDeviceInfo().*
-- **Host memory** — память хоста, обычно основная RAM компьютера.
+- **Память хоста** (host memory) — память хоста, обычно основная оперативная память компьютера.
   - EN: *Host memory is the memory attached to the host device. Usually, it is the computer's main memory.*
-- **Local memory** — доступна **всем work-items одной work-group** (`__local`).
+- **Локальная память** (local memory) — доступна **всем рабочим элементам одной рабочей группы** (`__local`).
   - EN: *Local memory accessible to all work-items (threads) within a workgroup.*
-- **Private memory** — доступна **только одному work-item**. Квалификатор **`__private`** (локальные переменные kernel private по умолчанию).
+- **Частная память** (private memory) — доступна **только одному рабочему элементу**. Квалификатор **`__private`** (локальные переменные ядра по умолчанию частные).
   - EN: *Private memory can only be accessed by one work item. A kernel program can allocate a variable private memory by using the qualifier __private.*
 
 | Память | Видимость | Квалификатор |
 |---|---|---|
-| Host | CPU | — |
-| Global | все work-items (все kernels) + host через buffers | `__global` |
-| Constant | все work-items, read-only | `__constant` |
-| Local | одна work-group | `__local` |
-| Private | один work-item | `__private` |
+| Хоста | CPU | — |
+| Глобальная | все рабочие элементы (все ядра) + хост через буферы | `__global` |
+| Константная | все рабочие элементы, только чтение | `__constant` |
+| Локальная | одна рабочая группа | `__local` |
+| Частная | один рабочий элемент | `__private` |
 
-## 5. Synchronization
+## 5. Синхронизация (synchronization)
 
-Одна из самых сложных задач параллельного программирования — управлять **порядком** выполнения потоков. Синхронизация (synchronization) часто означает **serialization**: поток ждёт другой поток или завершения процедуры.
+Одна из самых сложных задач параллельного программирования — управлять **порядком** выполнения потоков. Синхронизация часто означает **сериализацию** (serialization): поток ждёт другой поток или завершения процедуры.
 
 EN: *One of the most difficult tasks of parallel programming is how to manage the sequence of multiple threads or processes. Synchronization often involves serialization, where a thread waits for another thread to finish or for a procedure to complete.*
 
 **Два типа синхронизации:**
-1. Among **work-items** within a **work-group** (atomics, fences, barriers).
+1. Между **рабочими элементами** (work-items) внутри **рабочей группы** (work-group): атомарные операции, барьеры памяти, барьеры.
    - EN: *Synchronization among work items within a work group.*
-2. Among **command queues** within a **context** (events, несколько kernels).
+2. Между **очередями команд** (command queues) внутри **контекста** (context): события, несколько ядер.
    - EN: *Synchronization among command queues within a context.*
 
-### 5.1 Atomics
-- Обеспечивают memory ordering и синхронизацию **атомарных операций**: пока один поток читает или пишет атомарную переменную, атомарная операция не даёт другому потоку вмешаться.
+### 5.1 Атомарные операции (atomics)
+- Обеспечивают упорядочение памяти (memory ordering) и синхронизацию **атомарных операций**: пока один поток читает или пишет атомарную переменную, атомарная операция не даёт другому потоку вмешаться.
   - EN: *Atomics provide memory ordering and synchronization for atomic operations within a work-group. If one thread reads or writes an atomic variable, an atomic operation keeps the current thread from interfering with another.*
 - Проблемный пример:
   ```c
@@ -113,54 +113,54 @@ EN: *One of the most difficult tasks of parallel programming is how to manage th
   // Thread B may change the value of x before the next line is executed.
   if (x > 0) { /* To do */ }
   ```
-  Для таких случаев существуют **atomic variables** и atomic-функции. **[доп.]** Например `atomic_inc(&x)`, `atomic_add(&x, v)`, `atomic_dec`, `atomic_cmpxchg`; в OpenCL 2.0 есть `atomic_int` + `atomic_fetch_sub`. Решение примера: `int old = atomic_dec(&x); if (old - 1 > 0) ...`, то есть использовать **возвращённое** значение, а не перечитывать `x`.
-- **`atomic_work_item_fence(flags, ...)`** — memory fence. Флаги `CLK_GLOBAL_MEM_FENCE` и `CLK_LOCAL_MEM_FENCE`. Эквивалент старых `mem_fence()`, `read_mem_fence()`, `write_mem_fence()`.
+  Для таких случаев существуют **атомарные переменные** и атомарные функции. **[доп.]** Например `atomic_inc(&x)`, `atomic_add(&x, v)`, `atomic_dec`, `atomic_cmpxchg`; в OpenCL 2.0 есть `atomic_int` + `atomic_fetch_sub`. Решение примера: `int old = atomic_dec(&x); if (old - 1 > 0) ...`, то есть использовать **возвращённое** значение, а не перечитывать `x`.
+- **`atomic_work_item_fence(flags, ...)`** — барьер памяти (memory fence). Флаги `CLK_GLOBAL_MEM_FENCE` и `CLK_LOCAL_MEM_FENCE`. Эквивалент старых `mem_fence()`, `read_mem_fence()`, `write_mem_fence()`.
   - EN: *atomic_work_item_fence() has two flags CLK_GLOBAL_MEM_FENCE and CLK_LOCAL_MEM_FENCE. Equivalent to older mem_fence(), read_mem_fence(), write_mem_fence().*
 
-### 5.2 Barrier
-- **Barrier**: work-item ждёт, пока **все work-items** (его work-group) дойдут до того же барьера, затем все продолжают.
+### 5.2 Барьер (barrier)
+- **Барьер**: рабочий элемент ждёт, пока **все рабочие элементы** его рабочей группы дойдут до того же барьера, затем все продолжают.
   - EN: *Barrier operation lets work item waits until all work items have reached the same barrier, and then all work items continue to run.*
-- `work_group_barrier();`: work-items в work-group должны выполнить его, прежде чем любой поток продолжит.
+- `work_group_barrier();`: все рабочие элементы рабочей группы должны выполнить его, прежде чем любой поток продолжит.
   - EN: *work_group_barrier(): Work-items in a work-group must execute this before any thread can continue.*
 - `barrier(CLK_LOCAL_MEM_FENCE);` — два флага:
-  - `CLK_GLOBAL_MEM_FENCE`: для global memory;
-  - `CLK_LOCAL_MEM_FENCE`: для local memory.
+  - `CLK_GLOBAL_MEM_FENCE`: для глобальной памяти;
+  - `CLK_LOCAL_MEM_FENCE`: для локальной памяти.
 - **Разница (по слайду):**
-  - `work_group_barrier()` синхронизирует **поток выполнения** (**Execution**) work-items внутри work-group;
+  - `work_group_barrier()` синхронизирует **ход выполнения** (**Execution**) рабочих элементов внутри рабочей группы;
     - EN: *work_group_barrier() synchronizes the execution flow of work-items within a work-group (Execution).*
-  - `barrier(CLK_LOCAL_MEM_FENCE)` синхронизирует **доступ к local memory** (**Memory**) внутри work-group.
+  - `barrier(CLK_LOCAL_MEM_FENCE)` синхронизирует **доступ к локальной памяти** (**Memory**) внутри рабочей группы.
     - EN: *barrier(CLK_LOCAL_MEM_FENCE) synchronizes access to local memory within a work-group (Memory).*
-  - Авторитетный источник — Khronos man page `barrier.html`. **[доп.]** По спецификации оба делают и execution barrier, и memory fence по указанным флагам. `work_group_barrier` — имя из OpenCL 2.0, `barrier` — из 1.x.
-- **[доп.]** Барьер должен встретиться **всем** work-items группы. Барьер внутри ветки `if`, которую проходят не все, — undefined behaviour (обычно deadlock).
+  - Авторитетный источник — справочная страница Khronos `barrier.html`. **[доп.]** По спецификации оба делают и барьер выполнения, и барьер памяти по указанным флагам. `work_group_barrier` — имя из OpenCL 2.0, `barrier` — из 1.x.
+- **[доп.]** Барьер должны встретить **все** рабочие элементы группы. Барьер внутри ветки `if`, которую проходят не все, — неопределённое поведение (undefined behaviour), обычно взаимная блокировка (deadlock).
 
-### 5.3 Atomic vs Barrier
-- **Atomic operations** управляют тем, как несколько процессов **одновременно** обращаются к **одной памяти** и изменяют её. Целостность данных обеспечивается тем, что конкретную операцию в каждый момент выполняет только один.
+### 5.3 Атомарные операции и барьер (atomic vs barrier)
+- **Атомарные операции** (atomic operations) управляют тем, как несколько процессов **одновременно** обращаются к **одной и той же памяти** и изменяют её. Целостность данных обеспечивается тем, что конкретную операцию в каждый момент выполняет только один процесс.
   - EN: *Atomic operations manage how multiple processes access and modify the same memory simultaneously, ensuring data integrity by allowing only one process at a time to perform specific operations.*
-- **Barrier** — **точка синхронизации** внутри группы процессов (work-group): все заканчивают свою часть, **прежде чем двигаться дальше**. Сохраняется правильный порядок операций.
+- **Барьер** (barrier) — **точка синхронизации** внутри группы процессов (рабочей группы): все заканчивают свою часть, **прежде чем двигаться дальше**. Так сохраняется правильный порядок операций.
   - EN: *Barrier is synchronization points within a group of processes (work-group) that ensure all processes finish their tasks before moving forward, maintaining the correct order of operations and preventing conflicts.*
-- **Коротко:** atomics защищают **одновременный доступ к памяти**, barriers задают **порядок/фазы** выполнения внутри группы.
+- **Коротко:** атомарные операции защищают **одновременный доступ к памяти**, барьеры задают **порядок и фазы** выполнения внутри группы.
   - EN: *In short, atomic operations manage simultaneous memory access to prevent conflicts, while barriers synchronize processes within a group to maintain order and avoid issues caused by simultaneous actions.*
 
-### 5.4 Events
-- **Events** синхронизируют **команды в command queue**: управляют потоком выполнения и гарантируют, что определённые операции завершены, прежде чем начнутся следующие.
+### 5.4 События (events)
+- **События** синхронизируют **команды в очереди команд** (command queue): управляют ходом выполнения и гарантируют, что определённые операции завершены, прежде чем начнутся следующие.
   - EN: *Events in OpenCL allow for synchronization between commands in a command queue. It can be used to control the execution flow and ensure that certain operations are completed before proceeding to the next ones.*
-- *Host-код выполняется последовательно, так зачем events?* Они нужны, когда используются **несколько command queues**, связанных с **разными devices или contexts**.
+- *Код хоста выполняется последовательно, так зачем нужны события?* Они нужны, когда используются **несколько очередей команд**, связанных с **разными устройствами или контекстами**.
   - EN: *In the host code, the execution is sequential. So, why do we need events? When using multiple command queues associated with different devices or contexts.*
 - **[доп.]** Последние три аргумента `clEnqueue*`: `num_events_in_wait_list, event_wait_list, &event`. Ещё есть `clWaitForEvents`, `clFinish(queue)`, `clFlush(queue)`.
 
-## 6. Multiple kernels
+## 6. Несколько ядер (multiple kernels)
 
-- Kernel (главная функция GPU) **вызывается из host-кода** на CPU.
+- Ядро (главная функция GPU) **вызывается из кода хоста** на CPU.
   - EN: *The GPU's main function, kernel, is invoked from the CPU host code.*
-- Host может запускать **несколько kernels**, с **одинаковой или разной** функциональностью.
+- Хост может запускать **несколько ядер** с **одинаковой или разной** функциональностью.
   - EN: *CPU host code can process multiple kernels codes. Each Kernel code has same or different functionality.*
 - Схема: `load_problem() → kernel() [execute_kernel → device: kernel_start…kernel_end] → sync() [finish] → get_results()`, затем Kernel 2.
-- Граница между kernel-запусками даёт **глобальную синхронизацию** (не только внутри workgroup). Barrier синхронизирует лишь work-group, а следующий kernel начинается, когда предыдущий завершён целиком.
+- Граница между запусками ядер даёт **глобальную синхронизацию** (не только внутри рабочей группы). Барьер синхронизирует лишь рабочую группу, а следующее ядро начинается, когда предыдущее завершено целиком.
   - EN: *Global (not only workgroup) synchronization.*
 
-## 7. Release the memory
+## 7. Освобождение памяти (release the memory)
 
-После обработки освобождают (release) объекты, kernels и program:
+После обработки освобождают объекты памяти, ядра и программу:
 
 EN: *We need to release memory from the objects, kernels, and program once we finish the processing.*
 ```c
@@ -170,4 +170,4 @@ clReleaseProgram(program);                // cl_program
 clReleaseCommandQueue(command_queue);     // cl_command_queue
 clReleaseContext(context);                // cl_context
 ```
-**[доп.]** Обычно освобождают в порядке, обратном созданию (сначала kernel/buffers, в конце context), предварительно вызвав `clFinish(queue)`.
+**[доп.]** Обычно освобождают в порядке, обратном созданию (сначала ядро и буферы, в конце контекст), предварительно вызвав `clFinish(queue)`.

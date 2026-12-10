@@ -1,6 +1,11 @@
 {
   "name": "exam-build",
   "private": true,
-  "scripts": { "build": "node build_exam.js" },
-  "dependencies": { "marked": "12.0.2" }
+  "scripts": {
+    "build": "node build_exam.js"
+  },
+  "dependencies": {
+    "katex": "^0.16.11",
+    "marked": "12.0.2"
+  }
 }
