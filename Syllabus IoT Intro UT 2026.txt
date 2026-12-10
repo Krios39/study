@@ -1,0 +1,124 @@
+﻿Internet of Things
+Table of Contents
+
+
+Table of Contents
+Class Times and Locations
+Instructors
+Course Load
+Assessment
+Description
+Learning Objectives
+Requirements
+Projects
+Outline
+
+
+Warning: this is not a fixed document; though we consider it a good draft, we might need to make some adjustments during the class.
+Class Times and Locations
+Classes take place every Tuesday
+ Delta room 1022 
+time: 10:15 a.m. - 13:45 a.m. 
+
+
+Instructors
+
+
+Name: Ulrich Norbisrath
+Homepage: http://ulno.net
+Contact information: http://contact.ulno.net 
+Discord: ulno#3441
+Git: Ulno: ulino (gitlab), ulno (github) @
+Office hours: I do not have dedicated office hours. Usually, you can just drop in. However, I might be busy, and I would also appreciate it if we could schedule an appointment via email.
+
+
+Name: Renato Perotto Machado
+Contact: renato.perotto.machado@ut.ee
+Github: Natomac (github) @
+Discord: perotto’s#7687
+
+
+
+
+Name: Zhigang
+Contact: zhigang.yin@ut.ee
+Github: yinzhigang123 (github)@
+Discord: zhigang4764
+
+
+Name: Rasheed
+Contact: ottunrasheed@gmail.com
+Github: Tunji-2020 (github)@
+Discord: Rash184
+
+
+Name: Fedir Kyrychenko
+Github: fedirky (github)@
+Discord: fedirky
+
+
+ 
+Course Discord invite: https://discord.com/invite/9gq8Q9p6r3  
+Course Load
+Contact hours:
+* 15 x 2 x 2 = 60 contact hours per student
+
+
+Lectures: 15 x 2h 
+Final: portfolio + project presentations
+Labs: 15 x 2h
+
+
+ECTS: 6 -> approximately 156 hours total of work
+6 ECTS means that you should budget on average an amount of 156 hours of effort for this class. This is in contrast to 60 hours of presence in class. It means that only about a third of the expected hours is class time. Therefore, expect to work outside of class for approximately 1.5 hours for each classroom hour.
+Assessment
+0         <= score <    13:        fail
+14         <= score <=  20:         pass (for Erasmus students: 19-20 can be equalled to A)
+
+
+20 pts max pts -> 14 to pass (70%)
+
+
+11 pts -> “module points” = module tasks, projects, portfolio, attendance, and learning evolution for each module. (This is actually exactly one point per week.)
+4 pts -> personal reflections log (there are 16 total, we will round up, so you also get 4 points with 14 reflections) (These are actually 0.25 points per week.)
+5 pts -> Final Project. This is the most important part of the class, offering the greatest learning opportunity, and is mandatory to pass (minimum of 2 points as seen above). (Also, the 5 points maximum here reflect one point per week.)
+3 extra points -> some extra points for extraordinary performance or help, or small extra projects
+
+
+Lectures and labs are integrated and, therefore, not strictly separated, so there will be lots of hands-on and interactive activities happening at all times.
+Description
+50 billion smart and networked connected devices are expected to be in use by the end of 2030. Due to recent massive price decreases in connectivity technology and the availability of wireless microcontrollers, sensors, and actors, this area has the potential for massive economic opportunity. This is the rise of the Internet of Things.
+
+
+This course will further investigate what the Internet of Things entails and its driving forces and impact. We will experience this hands-on by building and inventing new devices. We will also learn how to integrate and network these devices into systems. System design will be a significant part of this course.
+
+
+As this design is a difficult process, we will look at current machine-to-machine communication technologies, frameworks, and framework development. We will also cover and try to forecast economic opportunities in this domain. We will learn to critically reflect, assess, and employ the solutions available to develop our creative solutions.
+
+
+In our practical labs, we will look at small DIY solutions that could be employed to enrich our direct environment and discuss potential industrial applications and impact. All in-class work, including failures and successes, will be recorded in a personal portfolio, which may serve as a reference for future job applications and be the main element of assessment.
+
+
+The language of instruction will be English.
+Learning Objectives
+After this class, you should be able to
+* Define and critically reflect on the term “Internet of Things,” as well as align and position Internet of Things technology in comparison to cloud and mobile computing
+* Equip most physical objects with networked sensors
+* Equip and interact with most physical objects with actors
+* Write code to set up systems to collect, visualize, analyze, and act on data from the physical world
+* Design and implement various IoT systems made up of sensors, wireless network connections, and actuators
+* Build and test a complete working IoT system, as well as design and implement respective simulator components to speed up testing
+* Present and defend the design and implementation of several Internet of Things Systems in a portfolio and public presentations
+Requirements
+You mainly need technical enthusiasm and acknowledge that experimentation and some setbacks will be part of the learning experience. Familiarity with some Git, Linux, Python, JavaScript, C/C++, SSH, Networks, Web-Requests, MQTT, Basic Requirements Engineering (User Stories, Pitches, Scenarios), and pair/teamwork programming is helpful, but can be learned in class.
+Projects
+Each module has a project at the end. In the first module, the projects are practical lab tasks to help you practice some skills and build up for the latter projects. In the latter modules, the students must suggest project themes based on real-world challenges that they would like to work on. Our guest lectures will help provide some inspiration for these projects.
+
+
+For the first six modules, the projects are worth on average 2 points (depending on their length in weeks - that means a few are 1, very few 3).
+The final project is worth 5 points. 
+
+
+You will be graded according to your portfolio and in-class presentations of the projects.
+Outline
+Follow this workbook on Google Docs and submit your work results on the respective Moodle entry. Each Module has a respective section on the workbook and a section on the Moodle course.
