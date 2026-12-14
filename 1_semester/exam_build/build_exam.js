@@ -8,8 +8,39 @@ const baseCss = fs.readFileSync(path.join(ROOT, 'parallel/styles.css'), 'utf8');
 
 const COURSES = [
     { dir: 'parallel', out: 'parallel_exam.html', title: 'Parallel Computing (MTAT.08.020) — подготовка к экзамену', homeworks: true, topics: { md: 'exam_topics.md', out: 'exam_topics.html', edits: 'exam_topics_edits.json', title: 'Parallel Computing 2026 — экзаменационные темы: ответы и где смотреть' } },
-    { dir: 'concurrent', out: 'concurrent_exam.html', title: 'Concurrent Programming Languages (LTAT.06.022) — подготовка к экзамену', homeworks: false },
+    { dir: 'concurrent', out: 'concurrent_exam.html', title: 'Concurrent Programming Languages (LTAT.06.022) — подготовка к экзамену', homeworks: false, quiz: true },
 ];
+
+const QUIZ_HTML = `<div id="quiz" class="quiz" hidden>
+<div id="quiz-card">
+<div class="quiz-head"><span id="quiz-topic"></span><span id="quiz-count" class="quiz-count"></span></div>
+<div id="quiz-q" class="quiz-q"></div>
+<button id="quiz-show">Показать ответ</button>
+<div id="quiz-a" class="quiz-a" hidden></div>
+<div class="quiz-bar"><button id="quiz-pass" class="quiz-pass" title="Не знаю ответа">Пас</button><button id="quiz-done" class="quiz-done" title="Ответил">Дан</button><button id="quiz-finish">Завершить</button></div>
+</div>
+<div id="quiz-result" hidden></div>
+</div>`;
+
+const QUIZ_CSS = `.quiz { background: #fff; border: 2px solid #cbd5e1; border-radius: 12px; padding: 12px 18px 14px; margin: 0 0 16px; }
+.quiz[hidden], .quiz [hidden] { display: none; }
+.quiz-head { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; font-size: 13px; color: #64748b; }
+.quiz-count { font-weight: 600; color: #334155; }
+.quiz-q { font-size: 17px; margin: 10px 0 12px; }
+.quiz-q b { color: #1e3a8a; }
+.quiz-a { border-top: 1px solid #e5e7eb; margin-top: 10px; padding-top: 6px; }
+.quiz-bar { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+.quiz button { font: inherit; font-size: 14px; padding: 5px 16px; border: 1px solid #cbd5e1; border-radius: 6px; background: #f8fafc; cursor: pointer; }
+.quiz button:hover { background: #eef2f7; }
+.quiz button.quiz-pass { background: #fee2e2; border-color: #fca5a5; color: #991b1b; }
+.quiz button.quiz-done { background: #dcfce7; border-color: #86efac; color: #166534; }
+.quiz-sum { font-size: 16px; margin: 4px 0 8px; }
+.quiz-sub { font-weight: 700; color: #334155; margin: 14px 0 4px; font-size: 14px; text-transform: uppercase; letter-spacing: .03em; }
+.quiz-tt { font-weight: 600; margin: 8px 0 2px; }
+.quiz tr.quiz-bad td { background: #fef2f2; }
+`;
+
+const ARROW_DEFS = '<svg width="0" height="0" style="position:absolute"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#334155"/></marker><marker id="ahr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#dc2626"/></marker></defs></svg>';
 
 const esc = s => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
@@ -153,6 +184,8 @@ svg.bd .tc { text-anchor: middle; }
 .eb-mark { color: #b45309; }
 .eb-tools [hidden] { display: none; }
 .katex-display { overflow-x: auto; overflow-y: hidden; }
+.details-content img { display: block; max-width: 100%; height: auto; margin: 12px auto 4px; border: 1px solid #e5e7eb; border-radius: 6px; }
+${c.quiz ? QUIZ_CSS : ""}
 `;
     const html = `<!doctype html>
 <html lang="ru">
@@ -174,14 +207,18 @@ ${extraCss}
 <button onclick="toggle('.cards details', true)">Показать все ответы</button>
 <button onclick="toggle('.cards details', false)">Скрыть ответы</button>
 ${c.topics ? `<a href="${c.topics.out}">Экзаменационные темы</a>` : ''}
-<span>${files.filter(f => !f.startsWith("00_")).length} лекций · ${total} карточек</span>
+<span>${files.filter(f => !f.startsWith("00_") && !f.includes("comparison")).length} лекций · ${total} карточек</span>
+${c.quiz ? '<button id="quiz-start">Тренировка: случайная карточка</button>' : ''}
 </div>
+${c.quiz ? QUIZ_HTML : ''}
+${c.quiz ? ARROW_DEFS : ''}
 ${body}
 <script>
 function toggle(sel, open) { document.querySelectorAll(sel).forEach(d => d.open = open); }
 function openHash() { const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (!el) return; for (let p = el; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true; el.scrollIntoView(); }
 window.addEventListener('hashchange', openHash); window.addEventListener('load', openHash);
 </script>
+${c.quiz ? '<script>' + fs.readFileSync(path.join(__dirname, 'quiz.js'), 'utf8') + '</script>' : ''}
 </body>
 </html>
 `;

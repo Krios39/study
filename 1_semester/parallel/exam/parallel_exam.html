@@ -272,6 +272,8 @@ svg.bd .tc { text-anchor: middle; }
 .eb-mark { color: #b45309; }
 .eb-tools [hidden] { display: none; }
 .katex-display { overflow-x: auto; overflow-y: hidden; }
+.details-content img { display: block; max-width: 100%; height: auto; margin: 12px auto 4px; border: 1px solid #e5e7eb; border-radius: 6px; }
+
 
 </style>
 </head>
@@ -284,7 +286,10 @@ svg.bd .tc { text-anchor: middle; }
 <button onclick="toggle('.cards details', false)">Скрыть ответы</button>
 <a href="exam_topics.html">Экзаменационные темы</a>
 <span>13 лекций · 441 карточек</span>
+
 </div>
+
+
 <details class="lecture" id="l01">
 <summary><h2>Лекция 01: Введение в параллельные вычисления (Introduction to parallel computing)</h2></summary>
 <div class="details-content">
@@ -9955,5 +9960,6 @@ function toggle(sel, open) { document.querySelectorAll(sel).forEach(d => d.open 
 function openHash() { const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (!el) return; for (let p = el; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true; el.scrollIntoView(); }
 window.addEventListener('hashchange', openHash); window.addEventListener('load', openHash);
 </script>
+
 </body>
 </html>

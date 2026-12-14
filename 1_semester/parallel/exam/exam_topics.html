@@ -272,6 +272,8 @@ svg.bd .tc { text-anchor: middle; }
 .eb-mark { color: #b45309; }
 .eb-tools [hidden] { display: none; }
 .katex-display { overflow-x: auto; overflow-y: hidden; }
+.details-content img { display: block; max-width: 100%; height: auto; margin: 12px auto 4px; border: 1px solid #e5e7eb; border-radius: 6px; }
+
 
 </style>
 </head>
@@ -6557,5 +6559,6 @@ function toggle(sel, open) { document.querySelectorAll(sel).forEach(d => d.open 
 function openHash() { const el = location.hash && document.getElementById(decodeURIComponent(location.hash.slice(1))); if (!el) return; for (let p = el; p; p = p.parentElement) if (p.tagName === 'DETAILS') p.open = true; el.scrollIntoView(); }
 window.addEventListener('hashchange', openHash); window.addEventListener('load', openHash);
 </script>
+
 </body>
 </html>
