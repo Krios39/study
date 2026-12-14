@@ -31,6 +31,10 @@ t1.start(); t2.start();
 ```
 EN: *Classic example: Notice the locks are "crossed"*
 
+<svg class="bd" viewBox="0 0 520 200" width="520" role="img" aria-label="Цикл ожидания: T1 держит r2 и ждёт r1, T2 держит r1 и ждёт r2"><rect class="box" x="20" y="80" width="110" height="40" rx="6"/><text class="tb tc" x="75" y="105">Thread 1</text><rect class="box" x="390" y="80" width="110" height="40" rx="6"/><text class="tb tc" x="445" y="105">Thread 2</text><rect class="box2" x="210" y="10" width="100" height="40" rx="6"/><text class="tb tc" x="260" y="35">r1</text><rect class="box2" x="210" y="150" width="100" height="40" rx="6"/><text class="tb tc" x="260" y="175">r2</text><line class="arr-r" x1="130" y1="88" x2="208" y2="38"/><line class="arr" x1="310" y1="38" x2="388" y2="88"/><line class="arr-r" x1="390" y1="112" x2="312" y2="162"/><line class="arr" x1="210" y1="162" x2="132" y2="112"/><text class="ts" x="112" y="50">ждёт r1</text><text class="ts" x="360" y="50">r1 у T2</text><text class="ts" x="362" y="160">ждёт r2</text><text class="ts" x="100" y="160">r2 у T1</text><text class="tr tc" x="260" y="105">цикл</text></svg>
+
+*Рис.: граф ожидания для примера: красные стрелки «ждёт», чёрные «ресурс принадлежит»; замкнутый цикл и есть взаимная блокировка. Источник: своя схема*
+
 - Обычно печатается "Thread 1: Locked r2", "Thread 2: Locked r1" (в любом порядке), и программа **зависает**.
 - **Гарантирована ли взаимная блокировка? Нет** — если один поток успеет захватить оба монитора до старта второго, всё завершится. `sleep(100)` делает блокировку практически неизбежной, но не гарантирует её.
   - EN: *The deadlock is not guaranteed: if one thread acquires both locks before the other thread starts, both finish; sleep(100) only makes the deadlock very likely* **[доп.]**
@@ -46,6 +50,10 @@ EN: *Classic example: Notice the locks are "crossed"*
   - EN: *Avoid doing long tasks in synchronized methods which do not need to be synchronized*
 - **Таймауты** (timeouts): `join(timeout)`; `Lock.tryLock(time, unit)`; для `synchronized` **таймаута нет**. Но если просто игнорировать проблему, можно получить другие.
   - EN: *Sometimes, timeouts may help. If a join is the issue, it can be combined with a timeout. The Lock object has a tryLock with timeout. No timeout possible for synchronized keyword. Of course, just ignoring the issue may cause other problems*
+
+<svg class="bd" viewBox="0 0 560 180" width="560" role="img" aria-label="Единый порядок захвата: T2 ждёт r1, ничего не удерживая"><text class="tb" x="10" y="52">T1</text><text class="tb" x="10" y="112">T2</text><rect class="box3" x="60" y="30" width="110" height="34" rx="6"/><text class="t tc" x="115" y="52">lock r1</text><rect class="box3" x="175" y="30" width="110" height="34" rx="6"/><text class="t tc" x="230" y="52">lock r2</text><rect class="box" x="290" y="30" width="110" height="34" rx="6"/><text class="ts tc" x="345" y="52">работа, unlock</text><rect class="hl" x="60" y="90" width="340" height="34" rx="6"/><text class="ts tc" x="230" y="112">ждёт r1, сам ничего не держит</text><rect class="box3" x="405" y="90" width="70" height="34" rx="6"/><text class="ts tc" x="440" y="112">lock r1</text><rect class="box3" x="480" y="90" width="70" height="34" rx="6"/><text class="ts tc" x="515" y="112">lock r2</text><line class="arr" x1="60" y1="150" x2="550" y2="150"/><text class="ts" x="60" y="170">время</text></svg>
+
+*Рис.: оба потока берут r1, потом r2 — второй поток ждёт уже на первом мониторе и не держит ничего, поэтому цикла быть не может. Источник: своя схема*
 
 **Взаимная блокировка через synchronized-методы** (DeadlockMethod) — обычно не возникает прямо из кода, но её можно сконструировать (довольно искусственно):
 ```java
@@ -75,6 +83,10 @@ EN: *Java offers the jstack, Java Mission Control (JMC), visualvm, jcmd, and jco
 - Обнаружение: те же инструменты, что и для взаимной блокировки; искать потоки, **постоянно активные в одних и тех же строках кода**. Часто это очень сложно.
   - EN: *Same tools as for deadlocks, watch out for threads active in similar lines of code all the time. This is often very tricky*
 
+<svg class="bd" viewBox="0 0 600 190" width="600" role="img" aria-label="Активная блокировка: потоки синхронно захватывают, не получают второй замок и отпускают"><text class="tb" x="10" y="50">T1</text><text class="tb" x="10" y="110">T2</text><rect class="box3" x="50" y="30" width="55" height="30" rx="6"/><text class="ts tc" x="77.5" y="50">lock1</text><rect class="hl" x="107" y="30" width="63" height="30" rx="6"/><text class="ts tc" x="138.5" y="50">try2 ✗</text><rect class="box2" x="172" y="30" width="48" height="30" rx="6"/><text class="ts tc" x="196" y="50">free1</text><rect class="box3" x="50" y="90" width="55" height="30" rx="6"/><text class="ts tc" x="77.5" y="110">lock2</text><rect class="hl" x="107" y="90" width="63" height="30" rx="6"/><text class="ts tc" x="138.5" y="110">try1 ✗</text><rect class="box2" x="172" y="90" width="48" height="30" rx="6"/><text class="ts tc" x="196" y="110">free2</text><rect class="box3" x="225" y="30" width="55" height="30" rx="6"/><text class="ts tc" x="252.5" y="50">lock1</text><rect class="hl" x="282" y="30" width="63" height="30" rx="6"/><text class="ts tc" x="313.5" y="50">try2 ✗</text><rect class="box2" x="347" y="30" width="48" height="30" rx="6"/><text class="ts tc" x="371" y="50">free1</text><rect class="box3" x="225" y="90" width="55" height="30" rx="6"/><text class="ts tc" x="252.5" y="110">lock2</text><rect class="hl" x="282" y="90" width="63" height="30" rx="6"/><text class="ts tc" x="313.5" y="110">try1 ✗</text><rect class="box2" x="347" y="90" width="48" height="30" rx="6"/><text class="ts tc" x="371" y="110">free2</text><rect class="box3" x="400" y="30" width="55" height="30" rx="6"/><text class="ts tc" x="427.5" y="50">lock1</text><rect class="hl" x="457" y="30" width="63" height="30" rx="6"/><text class="ts tc" x="488.5" y="50">try2 ✗</text><rect class="box2" x="522" y="30" width="48" height="30" rx="6"/><text class="ts tc" x="546" y="50">free1</text><rect class="box3" x="400" y="90" width="55" height="30" rx="6"/><text class="ts tc" x="427.5" y="110">lock2</text><rect class="hl" x="457" y="90" width="63" height="30" rx="6"/><text class="ts tc" x="488.5" y="110">try1 ✗</text><rect class="box2" x="522" y="90" width="48" height="30" rx="6"/><text class="ts tc" x="546" y="110">free2</text><text class="tb" x="576" y="50">…</text><text class="tb" x="576" y="110">…</text><line class="arr" x1="50" y1="140" x2="590" y2="140"/><text class="ts" x="50" y="158">время</text><text class="ts tc" x="320" y="180">потоки активны (не BLOCKED), но прогресса нет</text></svg>
+
+*Рис.: livelock в LivelockWithLocks — каждый поток в том же ритме берёт свой замок, не получает чужой и отпускает свой, и так бесконечно. Источник: своя схема*
+
 ## Другие проблемы
 
 - **Состояния гонки** (race conditions) — решение: синхронизация или **атомарные объекты** (atomic objects).
@@ -88,6 +100,11 @@ if (!list.contains("foo")) {   // каждый вызов атомарен, но
 }
 // исправление: synchronized (list) { if (!list.contains("foo")) list.add("foo"); }
 ```
+
+<svg class="bd" viewBox="0 0 560 200" width="560" role="img" aria-label="Гонка check-then-act: оба потока проходят проверку и добавляют foo"><text class="tb tc" x="140" y="22">T1</text><text class="tb tc" x="420" y="22">T2</text><line class="arr" x1="20" y1="35" x2="20" y2="190"/><text class="ts" x="26" y="195">время</text><rect class="box" x="40" y="35" width="200" height="30" rx="6"/><text class="t tc" x="140" y="55">contains → false</text><rect class="box" x="320" y="75" width="200" height="30" rx="6"/><text class="t tc" x="420" y="95">contains → false</text><rect class="box3" x="40" y="115" width="200" height="30" rx="6"/><text class="t tc" x="140" y="135">add("foo")</text><rect class="hl" x="320" y="155" width="200" height="30" rx="6"/><text class="tr tc" x="420" y="175">add("foo") → дубликат</text></svg>
+
+*Рис.: каждый вызов synchronizedList атомарен, но между проверкой и добавлением вклинивается другой поток. Источник: своя схема*
+
 - Несколько synchronized-методов синхронизируются **на одном объекте (this)** — часто это нежелательно (независимые операции блокируют друг друга; лучше завести отдельные объекты блокировки).
   - EN: *Several synchronized methods all synchronize on the same object - that is often not desired*
 - **Несогласованные состояния объектов** (inconsistent object states) — использовать `volatile`, если к переменной обращаются несколько потоков.
@@ -140,7 +157,7 @@ Stream.iterate(2, i -> i * 2);  // бесконечный stream
 - `collect()` — собирает обратно в List и т.п. (`collect(Collectors.toList())`).
   - EN: *collect() puts a stream back into e. g. a List*
 - `flatMap()` — убирает «слой» (`Stream<List<String>>` → `Stream<String>`); функция может вернуть несколько значений.
-  - EN: *flatMap() removes a "layer" from a data structure like Stream<List<String>>. Can also take functions which return more than one value and produce a new flat stream*
+  - EN: *flatMap() removes a "layer" from a data structure like `Stream<List<String>>`. Can also take functions which return more than one value and produce a new flat stream*
 - `peek()` — как forEach, но операция **не терминальная** (для отладки).
   - EN: *peek() is like foreach, but it doesn't terminate*
 - Агрегатные функции: `sum(), average(), min(), max(), count()`.
@@ -161,11 +178,20 @@ boolean all = roster.stream().map(p -> p.getName()).allMatch(s -> s.startsWith("
 IntStream nv = IntStream.of(1,2,3,4).flatMap(v -> Arrays.asList(v*v, v*v*v, v+1).stream().mapToInt(Integer::intValue));
 // nv: 1,1,2, 4,8,3, 9,27,4, 16,64,5
 ```
+
+<svg class="bd" viewBox="0 0 640 120" width="640" role="img" aria-label="Конвейер stream: источник, промежуточные операции, терминальная операция"><rect class="box2" x="10" y="40" width="90" height="40" rx="6"/><text class="t tc" x="55" y="65">roster</text><rect class="box" x="125" y="40" width="120" height="40" rx="6"/><text class="t tc" x="185" y="65">filter(MALE)</text><rect class="box" x="270" y="40" width="130" height="40" rx="6"/><text class="t tc" x="335" y="65">mapToInt(age)</text><rect class="box3" x="425" y="40" width="100" height="40" rx="6"/><text class="t tc" x="475" y="65">average()</text><rect class="box2" x="550" y="40" width="85" height="40" rx="6"/><text class="t tc" x="592.5" y="65">double</text><line class="arr" x1="100" y1="60" x2="123" y2="60"/><line class="arr" x1="245" y1="60" x2="268" y2="60"/><line class="arr" x1="400" y1="60" x2="423" y2="60"/><line class="arr" x1="525" y1="60" x2="548" y2="60"/><text class="ts tc" x="55" y="30">источник</text><text class="ts tc" x="262" y="30">промежуточные (ленивые)</text><text class="ts tc" x="475" y="30">терминальная</text><text class="ts tc" x="320" y="108">без терминальной операции ничего не вычисляется</text></svg>
+
+*Рис.: первый пример как конвейер: источник → ленивые промежуточные операции → терминальная, которая запускает вычисление. Источник: своя схема*
+
 - (Замечание к коду Streams.java) `roster` пуст ⇒ `average()` даёт пустой `OptionalDouble`, и `getAsDouble()` бросит `NoSuchElementException`.
 - Параллельные потоки данных используют **фреймворк fork/join** (общий пул, common pool). Данные делит **Spliterator** (итератор по куску потока данных). Обычно явно он не нужен.
   - EN: *Streams use the fork/join framework for parallel execution. Something called a Spliterator is used for this - basically this is an iterator over a chunk of the stream. Normally, there is no need to use them explicitly*
 - (Уточнение) лямбды в параллельном потоке данных не должны изменять общее состояние (напр. `list.add` в `forEach` на ArrayList — гонка); результат `reduce` корректен только при ассоциативной операции и нейтральном начальном значении (identity).
   - EN: *Lambdas in a parallel stream must not modify shared state, and reduce() gives a correct result only with an associative operation and a neutral identity value* **[доп.]**
+
+<svg class="bd" viewBox="0 0 600 225" width="600" role="img" aria-label="Параллельный stream: Spliterator делит данные на куски для потоков common pool"><rect class="box2" x="200" y="10" width="200" height="34" rx="6"/><text class="t tc" x="300" y="32">источник [1..8]</text><rect class="box" x="90" y="70" width="160" height="30" rx="6"/><text class="t tc" x="170" y="90">[1..4]</text><rect class="box" x="350" y="70" width="160" height="30" rx="6"/><text class="t tc" x="430" y="90">[5..8]</text><line class="arr" x1="280" y1="44" x2="172" y2="68"/><line class="arr" x1="320" y1="44" x2="428" y2="68"/><text class="ts" x="10" y="62">trySplit()</text><rect class="box3" x="30" y="130" width="110" height="30" rx="6"/><text class="t tc" x="85" y="150">[1,2]</text><rect class="box3" x="170" y="130" width="110" height="30" rx="6"/><text class="t tc" x="225" y="150">[3,4]</text><rect class="box3" x="330" y="130" width="110" height="30" rx="6"/><text class="t tc" x="385" y="150">[5,6]</text><rect class="box3" x="470" y="130" width="110" height="30" rx="6"/><text class="t tc" x="525" y="150">[7,8]</text><line class="arr" x1="150" y1="100" x2="88" y2="128"/><line class="arr" x1="190" y1="100" x2="222" y2="128"/><line class="arr" x1="410" y1="100" x2="388" y2="128"/><line class="arr" x1="450" y1="100" x2="522" y2="128"/><text class="ts tc" x="85" y="178">worker-1</text><text class="ts tc" x="225" y="178">main</text><text class="ts tc" x="385" y="178">worker-2</text><text class="ts tc" x="525" y="178">worker-3</text><text class="ts tc" x="300" y="212">частичные результаты объединяются (combine) в общий итог</text></svg>
+
+*Рис.: fork/join в parallelStream — Spliterator рекурсивно делит источник, куски обрабатывают main и потоки common pool, затем результаты сливаются. Источник: своя схема*
 
 ## Фьючерсы, промисы, отложенные значения (futures, promises, delays, deferreds)
 
@@ -215,8 +241,12 @@ EN: *We can chain executions (thenCompose): the result is supplied to another su
 
 EN: *For more than two executions in parallel, allOf is helpful (combinedFuture.get() waits for all)*
 
-- **thenApply или thenCompose**: thenApply(fn: T→U) ⇒ `CF<U>`; если fn сама возвращает CF, получится `CF<CF<U>>`; thenCompose(fn: T→CF<U>) «сплющивает» результат в `CF<U>`.
-  - EN: *thenApply maps the result with a plain function, while thenCompose takes a function that itself returns a CompletableFuture and flattens it, so no nested CompletableFuture<CompletableFuture<U>> appears* **[доп.]**
+<svg class="bd" viewBox="0 0 600 235" width="600" role="img" aria-label="thenCombine объединяет два future, allOf ждёт все"><rect class="box" x="10" y="15" width="110" height="28" rx="6"/><text class="ts tc" x="65" y="34">f1: Hello</text><rect class="box" x="10" y="55" width="110" height="28" rx="6"/><text class="ts tc" x="65" y="74">f2: World</text><line class="arr" x1="120" y1="29" x2="198" y2="45"/><line class="arr" x1="120" y1="69" x2="198" y2="57"/><rect class="box2" x="200" y="35" width="150" height="30" rx="6"/><text class="t tc" x="275" y="55">thenCombine</text><line class="arr" x1="350" y1="50" x2="398" y2="50"/><rect class="box3" x="400" y="35" width="180" height="30" rx="6"/><text class="t tc" x="490" y="55">Hello World</text><line class="dash" x1="10" y1="110" x2="590" y2="110"/><rect class="box" x="10" y="130" width="90" height="26" rx="6"/><text class="ts tc" x="55" y="148">f1</text><rect class="box" x="10" y="162" width="90" height="26" rx="6"/><text class="ts tc" x="55" y="180">f2</text><rect class="box" x="10" y="194" width="90" height="26" rx="6"/><text class="ts tc" x="55" y="212">f3</text><line class="arr" x1="100" y1="143" x2="198" y2="170"/><line class="arr" x1="100" y1="175" x2="198" y2="175"/><line class="arr" x1="100" y1="207" x2="198" y2="180"/><rect class="box2" x="200" y="160" width="110" height="30" rx="6"/><text class="t tc" x="255" y="180">allOf</text><line class="arr" x1="310" y1="175" x2="358" y2="175"/><rect class="box3" x="360" y="160" width="220" height="30" rx="6"/><text class="ts tc" x="470" y="180">get(): ждёт всех, Void</text></svg>
+
+*Рис.: thenCombine сливает результаты двух независимых задач в один; allOf лишь сигнализирует, что все готовы, сами значения берут из f1..f3. Источник: своя схема*
+
+- **thenApply или thenCompose**: thenApply(fn: T→U) ⇒ `CF<U>`; если fn сама возвращает CF, получится `CF<CF<U>>`; thenCompose(fn: T→`CF<U>`) «сплющивает» результат в `CF<U>`.
+  - EN: *thenApply maps the result with a plain function, while thenCompose takes a function that itself returns a CompletableFuture and flattens it, so no nested `CompletableFuture<CompletableFuture<U>>` appears* **[доп.]**
 - **Обработка ошибок** (error handling):
   - EN: *There are various options for error handling*
   - `handle((result, ex) -> ...)` — получает результат **или** исключение и **может вернуть новый результат**;
@@ -232,6 +262,10 @@ EN: *For more than two executions in parallel, allOf is helpful (combinedFuture.
   - EN: *There are attempts to overhaul concurrency support in Java. The is called Project Loom. Central are virtual threads. These are lightweight threads within the Java VM, very suitable for IO-heavy applications, less so for compute intense problems*
 - **Структурированный параллелизм** (structured concurrency) упрощает зависимости между потоками и обработку ошибок.
   - EN: *Structured concurrency eases thread dependencies and error handling*
+
+<svg class="bd" viewBox="0 0 560 170" width="560" role="img" aria-label="Виртуальные потоки монтируются на немногие потоки-носители"><text class="t" x="10" y="40">виртуальные</text><text class="t" x="10" y="100">носители</text><text class="t" x="10" y="150">ОС</text><rect class="box" x="120" y="22" width="36" height="28" rx="6"/><text class="ts tc" x="138" y="41">V</text><rect class="box3" x="162" y="22" width="36" height="28" rx="6"/><text class="ts tc" x="180" y="41">V</text><line class="ln" x1="180" y1="50" x2="195" y2="80"/><rect class="box" x="204" y="22" width="36" height="28" rx="6"/><text class="ts tc" x="222" y="41">V</text><rect class="box" x="246" y="22" width="36" height="28" rx="6"/><text class="ts tc" x="264" y="41">V</text><rect class="box3" x="288" y="22" width="36" height="28" rx="6"/><text class="ts tc" x="306" y="41">V</text><line class="ln" x1="306" y1="50" x2="330" y2="80"/><rect class="box" x="330" y="22" width="36" height="28" rx="6"/><text class="ts tc" x="348" y="41">V</text><rect class="box" x="372" y="22" width="36" height="28" rx="6"/><text class="ts tc" x="390" y="41">V</text><rect class="box" x="414" y="22" width="36" height="28" rx="6"/><text class="ts tc" x="432" y="41">V</text><rect class="box3" x="456" y="22" width="36" height="28" rx="6"/><text class="ts tc" x="474" y="41">V</text><line class="ln" x1="474" y1="50" x2="465" y2="80"/><rect class="box" x="498" y="22" width="36" height="28" rx="6"/><text class="ts tc" x="516" y="41">V</text><rect class="box" x="140" y="80" width="110" height="30" rx="6"/><text class="ts tc" x="195" y="100">carrier 1</text><rect class="box" x="275" y="80" width="110" height="30" rx="6"/><text class="ts tc" x="330" y="100">carrier 2</text><rect class="box" x="410" y="80" width="110" height="30" rx="6"/><text class="ts tc" x="465" y="100">carrier 3</text><line class="ln" x1="195" y1="110" x2="195" y2="132"/><line class="ln" x1="330" y1="110" x2="330" y2="132"/><line class="ln" x1="465" y1="110" x2="465" y2="132"/><rect class="box2" x="140" y="132" width="380" height="28" rx="6"/><text class="ts tc" x="330" y="151">ядро ОС планирует только носители</text></svg>
+
+*Рис.: много виртуальных потоков (V) делят несколько потоков ОС-носителей; зелёные сейчас выполняются, синие ждут ввода-вывода и носитель не занимают. Источник: своя схема*
 
 ## Итоги (summary)
 - Параллелизм добавляет сложности; взаимные и активные блокировки — частые проблемы; хорошие практики сводят их к минимуму, а при необходимости их ищут инструментами.

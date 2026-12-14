@@ -31,6 +31,10 @@ EN: *A general-purpose GPU (GPGPU) is a graphics processing unit (GPU) that perf
   - **код ядра** (kernel code): параллельная часть, выполняется на **GPU**.
     - EN: *A parallel portion of the code runs on the GPU (Kernel code).*
 
+![CPU: несколько крупных ядер, GPU: тысячи мелких](img/09/cpu-vs-gpu-cores.png)
+
+*Рис.: у CPU мало крупных ядер для последовательного кода, у GPU — тысячи мелких для параллельного. Источник: слайды GPGPU-Lecture_1.pdf, с. 5*
+
 ---
 
 ## 2. CUDA
@@ -48,6 +52,10 @@ EN: *A general-purpose GPU (GPGPU) is a graphics processing unit (GPU) that perf
   4. Передать выходные данные на CPU
 
   Ядро: `__global__ void kernel(...) { /* code executed on the GPU */ }`
+
+<svg class="bd" viewBox="0 0 600 190" width="600" role="img" aria-label="CUDA host and device flow"><rect x="20" y="20" width="200" height="150" rx="4" class="box"/><text x="120" y="45" class="tb tc">Хост (CPU)</text><text x="120" y="70" class="ts tc">RAM: A, B, C</text><text x="120" y="150" class="ts tc">последовательный код</text><rect x="380" y="20" width="200" height="150" rx="4" class="box3"/><text x="480" y="45" class="tb tc">Устройство (GPU)</text><text x="480" y="70" class="ts tc">память GPU</text><text x="480" y="150" class="ts tc">ядро: тысячи потоков</text><text x="300" y="55" class="ts tc">1. выделить память</text><line x1="222" y1="62" x2="376" y2="62" class="arr"/><text x="300" y="90" class="ts tc">2. копировать вход</text><line x1="222" y1="97" x2="376" y2="97" class="arr"/><text x="300" y="125" class="ts tc">3. запустить ядро</text><line x1="222" y1="132" x2="376" y2="132" class="arr"/><text x="300" y="155" class="ts tc">4. результат на CPU</text><line x1="378" y1="162" x2="224" y2="162" class="arr-r"/></svg>
+
+*Рис.: четыре шага типичной программы CUDA — хост выделяет память на GPU, копирует данные, запускает ядро и забирает результат. Источник: своя схема*
 
 ---
 
@@ -108,6 +116,10 @@ EN: *CUDA is implemented by only NVIDIA and only works using NVIDIA hardware. Op
 
 EN: *CUDA Grid / Block / Thread = OpenCL NDRange / Work group / Work item. Shared Memory = Local Memory (one workgroup), Registers = Private Memory (one kernel).*
 
+![Соответствие терминов CUDA и OpenCL](img/09/cuda-opencl-terms.png)
+
+*Рис.: слайд с терминами — смотрите на выноски: Local Memory = одна рабочая группа, Private Memory = один рабочий элемент. Источник: слайды GPGPU-Lecture_1.pdf, с. 13*
+
 ---
 
 ## 4. Установка и настройка
@@ -145,6 +157,10 @@ EN: *CUDA Grid / Block / Thread = OpenCL NDRange / Work group / Work item. Share
     - **чтение из буфера** (read from buffer): получить результат обратно в программу хоста.
       - EN: *Read from a buffer (Get the result from the device back into the HOST program).*
 
+<svg class="bd" viewBox="0 0 640 230" width="640" role="img" aria-label="OpenCL context structure"><rect x="10" y="85" width="90" height="50" rx="4" class="box2"/><text x="55" y="107" class="tb tc">Хост</text><text x="55" y="124" class="ts tc">(CPU)</text><rect x="125" y="8" width="505" height="214" rx="6" class="dash"/><text x="137" y="30" class="tb">Context</text><rect x="145" y="90" width="130" height="44" rx="4" class="box2"/><text x="210" y="117" class="ts tc">Command queue</text><text x="210" y="155" class="ts tc">write / run / read</text><rect x="320" y="45" width="135" height="50" rx="4" class="box3"/><text x="387" y="66" class="tb tc">Device</text><text x="387" y="84" class="ts tc">GPU или CPU</text><rect x="320" y="135" width="135" height="70" rx="4" class="box"/><text x="387" y="157" class="tb tc">Program</text><text x="387" y="177" class="ts tc">kernel vector_add</text><text x="387" y="195" class="ts tc">(компилируется)</text><rect x="485" y="45" width="135" height="160" rx="4" class="box"/><text x="552" y="68" class="tb tc">Buffers</text><text x="552" y="98" class="ts tc">A: READ_ONLY</text><text x="552" y="122" class="ts tc">B: READ_ONLY</text><text x="552" y="146" class="ts tc">C: WRITE_ONLY</text><text x="552" y="180" class="ts tc">глобальная память</text><line x1="100" y1="110" x2="143" y2="110" class="arr"/><line x1="275" y1="104" x2="318" y2="78" class="arr"/><line x1="387" y1="135" x2="387" y2="98" class="arr"/><line x1="456" y1="70" x2="483" y2="70" class="arr"/><line x1="483" y1="80" x2="458" y2="80" class="arr"/></svg>
+
+*Рис.: контекст объединяет устройство, программу с ядрами и буферы; хост отдаёт команды устройству через очередь команд (command queue). Источник: своя схема*
+
 ---
 
 ## 6. Программа хоста (host program) шаг за шагом
@@ -156,6 +172,10 @@ EN: *The host program controls the execution of kernels on the computing devices
 Общий принцип API: **функции возвращают значения через аргументы-указатели**, а возвращаемое значение (`cl_int`) — это **код состояния или ошибки** (`CL_SUCCESS` = 0). Функции `clCreate*` возвращают объект, а статус записывают в последний аргумент `&ret`.
 
 EN: *Functions return values in arguments; the returned cl_int is the status/error.*
+
+<svg class="bd" viewBox="0 0 640 115" width="640" role="img" aria-label="OpenCL host program phases"><rect x="1" y="10" width="110" height="95" rx="4" class="box"/><text x="56" y="32" class="tb tc">Настройка</text><text x="56" y="50" class="ts tc">шаги 1–4</text><text x="56" y="72" class="ts tc">platform, device</text><text x="56" y="90" class="ts tc">context, queue</text><line x1="112" y1="57" x2="131" y2="57" class="arr"/><rect x="133" y="10" width="110" height="95" rx="4" class="box2"/><text x="188" y="32" class="tb tc">Память</text><text x="188" y="50" class="ts tc">шаги 5–6</text><text x="188" y="72" class="ts tc">createBuffer</text><text x="188" y="90" class="ts tc">write A, B</text><line x1="244" y1="57" x2="263" y2="57" class="arr"/><rect x="265" y="10" width="110" height="95" rx="4" class="box"/><text x="320" y="32" class="tb tc">Ядро</text><text x="320" y="50" class="ts tc">шаги 7–11</text><text x="320" y="72" class="ts tc">source → build</text><text x="320" y="90" class="ts tc">kernel, args</text><line x1="376" y1="57" x2="395" y2="57" class="arr"/><rect x="397" y="10" width="110" height="95" rx="4" class="box3"/><text x="452" y="32" class="tb tc">Запуск</text><text x="452" y="50" class="ts tc">шаг 12</text><text x="452" y="72" class="ts tc">NDRangeKernel</text><line x1="508" y1="57" x2="527" y2="57" class="arr"/><rect x="529" y="10" width="110" height="95" rx="4" class="box2"/><text x="584" y="32" class="tb tc">Результат</text><text x="584" y="50" class="ts tc">шаг 13</text><text x="584" y="72" class="ts tc">read C</text></svg>
+
+*Рис.: 13 шагов программы хоста, сгруппированные в пять этапов — подробности по шагам ниже. Источник: своя схема*
 
 **1. Платформа** (NVIDIA, AMD, Intel):
 ```c
@@ -227,6 +247,10 @@ ret = clEnqueueNDRangeKernel(command_queue, kernel, 1, NULL,
                              &global_item_size, &local_item_size, 0, NULL, NULL);
 // 1 = work_dim, NULL = global offset
 ```
+
+<svg class="bd" viewBox="0 0 630 150" width="630" role="img" aria-label="NDRange split into work-groups"><rect x="20" y="40" width="140" height="40" rx="4" class="box"/><text x="90" y="32" class="ts tc">work-group 0</text><rect x="24" y="46" width="14" height="28" class="box3"/><rect x="40.8" y="46" width="14" height="28" class="box3"/><rect x="57.6" y="46" width="14" height="28" class="box3"/><rect x="74.4" y="46" width="14" height="28" class="box3"/><rect x="91.2" y="46" width="14" height="28" class="box3"/><rect x="108" y="46" width="14" height="28" class="box3"/><rect x="124.80000000000001" y="46" width="14" height="28" class="box3"/><rect x="141.60000000000002" y="46" width="14" height="28" class="box3"/><rect x="168" y="40" width="140" height="40" rx="4" class="box"/><text x="238" y="32" class="ts tc">work-group 1</text><rect x="172" y="46" width="14" height="28" class="box3"/><rect x="188.8" y="46" width="14" height="28" class="box3"/><rect x="205.6" y="46" width="14" height="28" class="hl"/><rect x="222.4" y="46" width="14" height="28" class="box3"/><rect x="239.2" y="46" width="14" height="28" class="box3"/><rect x="256" y="46" width="14" height="28" class="box3"/><rect x="272.8" y="46" width="14" height="28" class="box3"/><rect x="289.6" y="46" width="14" height="28" class="box3"/><rect x="316" y="40" width="140" height="40" rx="4" class="box"/><text x="386" y="32" class="ts tc">work-group 2</text><rect x="320" y="46" width="14" height="28" class="box3"/><rect x="336.8" y="46" width="14" height="28" class="box3"/><rect x="353.6" y="46" width="14" height="28" class="box3"/><rect x="370.4" y="46" width="14" height="28" class="box3"/><rect x="387.2" y="46" width="14" height="28" class="box3"/><rect x="404" y="46" width="14" height="28" class="box3"/><rect x="420.8" y="46" width="14" height="28" class="box3"/><rect x="437.6" y="46" width="14" height="28" class="box3"/><rect x="464" y="40" width="140" height="40" rx="4" class="box"/><text x="534" y="32" class="ts tc">work-group 3</text><rect x="468" y="46" width="14" height="28" class="box3"/><rect x="484.8" y="46" width="14" height="28" class="box3"/><rect x="501.6" y="46" width="14" height="28" class="box3"/><rect x="518.4" y="46" width="14" height="28" class="box3"/><rect x="535.2" y="46" width="14" height="28" class="box3"/><rect x="552" y="46" width="14" height="28" class="box3"/><rect x="568.8" y="46" width="14" height="28" class="box3"/><rect x="585.6" y="46" width="14" height="28" class="box3"/><line x1="20" y1="92" x2="608" y2="92" class="ln"/><line x1="20" y1="86" x2="20" y2="98" class="ln"/><line x1="608" y1="86" x2="608" y2="98" class="ln"/><text x="314" y="112" class="ts tc">NDRange: global size = 32, local size = 8 → 4 группы</text><text x="314" y="140" class="tr tc">красный: get_global_id(0) = 10, get_local_id(0) = 2, группа 1</text></svg>
+
+*Рис.: NDRange делится на рабочие группы (work-groups) по local size элементов; числа уменьшены для наглядности. Источник: своя схема*
 **13. Прочитать результат C:**
 ```c
 int *C = (int*)malloc(sizeof(int) * LIST_SIZE);
@@ -266,5 +290,9 @@ kernel void dp_mul(global const float *a, global const float *b, global float *c
 Тело цикла становится ядром, а **каждая итерация превращается в рабочий элемент**. Число итераций задаёт глобальный размер (global size) в `clEnqueueNDRangeKernel`.
 
 EN: *Traditional loops become Data-Parallel OpenCL: the kernel body is executed over "n" work-items.*
+
+<svg class="bd" viewBox="0 0 600 180" width="600" role="img" aria-label="loop vs work-items"><line x1="12" y1="30" x2="12" y2="160" class="arr"/><text x="18" y="172" class="ts">время</text><text x="30" y="20" class="tb">Цикл: по очереди</text><text x="340" y="20" class="tb">OpenCL: work-items сразу</text><rect x="30" y="32" width="180" height="24" rx="4" class="box2"/><text x="38" y="49" class="ts">i=0: c[0]=a[0]×b[0]</text><rect x="30" y="64" width="180" height="24" rx="4" class="box2"/><text x="38" y="81" class="ts">i=1: c[1]=a[1]×b[1]</text><rect x="30" y="96" width="180" height="24" rx="4" class="box2"/><text x="38" y="113" class="ts">i=2: c[2]=a[2]×b[2]</text><rect x="30" y="128" width="180" height="24" rx="4" class="box2"/><text x="38" y="145" class="ts">i=n-1: c[n-1]=…</text><rect x="340" y="32" width="58" height="24" rx="4" class="box3"/><text x="369" y="49" class="ts tc">id=0</text><rect x="404" y="32" width="58" height="24" rx="4" class="box3"/><text x="433" y="49" class="ts tc">id=1</text><rect x="468" y="32" width="58" height="24" rx="4" class="box3"/><text x="497" y="49" class="ts tc">id=2</text><rect x="532" y="32" width="58" height="24" rx="4" class="box3"/><text x="561" y="49" class="ts tc">id=n-1</text><text x="465" y="80" class="ts tc">каждый: c[id]=a[id]×b[id]</text><line x1="215" y1="100" x2="335" y2="50" class="arr"/><text x="300" y="120" class="ts tc">тело цикла → ядро</text></svg>
+
+*Рис.: цикл выполняет итерации по очереди, а в OpenCL каждая итерация — отдельный рабочий элемент, и все они идут параллельно. Источник: своя схема*
 
 Исходник примера (Hello World / сложение векторов): eriksmistad.no «Getting started with OpenCL and GPU computing».

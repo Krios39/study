@@ -1,271 +1,152 @@
 # Карточки — Лекция 05: Concurrency in Java — Executors, Fork/join framework
 
 <details>
-<summary><b>Q:</b> Какие недостатки прямого использования Thread решает ExecutorService? / *Which disadvantages of using Thread directly does ExecutorService solve?*</summary>
+<summary><b>Q:</b> What is an ExecutorService (thread pool) and which problems of using threads directly does it solve?</summary>
 
-- Число потоков выбирается вручную, не связано с числом ядер.
-- Нагрузка на ядра может быть несбалансированной.
-- Задачи привязаны к потокам.
+**ExecutorService** — это **пул потоков** (pool of threads): мы не создаём Thread на каждую задачу, а просто отдаём задачи исполнителю, и он сам раздаёт их своим потокам.
 
-ExecutorService держит pool потоков и сам распределяет задачи.
+Зачем — у «голых» потоков проблемы:
+- число потоков выбирается вручную и **не связано с числом ядер**;
+- нагрузка на ядра может быть **несбалансированной**;
+- **задачи привязаны к потокам** (один поток = одна задача).
 
-**EN:** With threads directly, the number of threads must be decided manually and is not related to cores available, the actual load of cores can be unbalanced, and tasks are bound to threads. The ExecutorService solves some of those problems: it holds a pool of threads and distributes tasks to them automatically.
+С пулом потоки **переиспользуются**, задачи ждут в очереди, и свободный поток берёт следующую. Следствие: пул надо **закрывать** (`shutdown()` — доделать начатое и не брать новое); иначе потоки пула живут дальше — **memory leak**, программа может не завершиться.
 
-</details>
-
-<details>
-<summary><b>Q:</b> Как создаются ExecutorService? Назовите 3 фабричных метода. / *How are executor services created? Name 3 factory methods.*</summary>
-
-Через класс `Executors`:
-- `newSingleThreadExecutor()` — один worker thread, unbounded queue;
-- `newFixedThreadPool(n)` — фиксированное число переиспользуемых потоков, общая unbounded queue;
-- `newScheduledThreadPool(n)` — запуск с задержкой или периодически.
-
-**EN:** Executor services are created via the Executors class: newSingleThreadExecutor() uses a single worker thread operating off an unbounded queue, newFixedThreadPool(n) reuses a fixed number of threads operating off a shared unbounded queue, and newScheduledThreadPool(n) can schedule commands to run after a given delay, or to execute periodically.
+**EN:** With threads directly, the number of threads must be decided manually and is not related to the cores available, the actual load of cores can be unbalanced, and tasks are bound to threads. An ExecutorService solves some of these problems: it holds a pool of threads and distributes tasks to them automatically (for example a fixed thread pool reuses a fixed number of threads operating off a shared queue). An ExecutorService must be shut down with shutdown(), which finishes all tasks before the actual shutdown; otherwise it is a potential memory leak.
 
 </details>
 
 <details>
-<summary><b>Q:</b> Что будет, если не вызвать shutdown()? / *What happens if shutdown() is not called?*</summary>
+<summary><b>Q:</b> Runnable vs Callable: what is the difference and when to use which?</summary>
 
-Потоки пула продолжают жить — потенциальная утечка памяти (memory leak), программа может не завершиться.
+Оба описывают **задачу** для исполнителя, разница — в результате:
+- **Runnable** — `run()` ничего не возвращает. Тот же интерфейс, что у Thread, поэтому объект можно запустить и как поток, и отдать executor'у (`execute()`).
+- **Callable** — `call()` **возвращает результат** (тип в угловых скобках) и может бросать исключения. Напрямую в Thread его не передать — только в executor через `submit()`, а результат приходит как **Future**.
 
-**EN:** An ExecutorService will need to be shut down by calling its shutdown() method, otherwise this is a potential memory leak, because the pool threads stay alive and the program may not terminate.
+Когда что: нужна просто «работа на фоне» — Runnable; нужен ответ из задачи — Callable.
 
-</details>
-
-<details>
-<summary><b>Q:</b> shutdown() vs shutdownNow()?</summary>
-
-- `shutdown()` — новые задачи не принимаются, уже отправленные **доделываются**.
-- `shutdownNow()` — останавливает немедленно (обычно нежелательно).
-
-**EN:** shutdown() will finish all tasks before actual shutdown, while shutdownNow() will finish it immediately, which is usually not a desired behaviour.
+**EN:** Tasks for an ExecutorService need to implement either Runnable or Callable. A Runnable object can either be run as a thread or be passed to an ExecutorService; execute() does not return a result and is used to submit Runnables. A Callable cannot be used with a thread directly and it can return a result; the type in angle brackets is the return type. It is submitted with submit(), and the result comes as a Future.
 
 </details>
 
 <details>
-<summary><b>Q:</b> Runnable vs Callable?</summary>
+<summary><b>Q:</b> How does a Future work together with an executor, and what are the consequences of waiting for its result?</summary>
 
-- Runnable: `void run()`, без результата, без checked exceptions; можно запустить как Thread или в executor (`execute()`).
-- Callable<V>: `V call() throws Exception` — **возвращает результат** и может бросать исключения; **нельзя** напрямую передать в Thread, только в executor через `submit()`.
+`submit(callable)` **сразу** возвращает **Future** — «квитанцию» на будущий результат; задача тем временем считается в потоке пула, а вызывающий поток идёт дальше. Тип Future совпадает с типом Callable.
 
-**EN:** A Runnable object can either be run as a thread or be passed to an ExecutorService, and it does not return a result. Callable cannot be used with a thread directly and it can return a result; the type in <> is the return type.
+Последствие: `get()` **блокирующий** — поток стоит, пока задача не закончится. Если это может быть долго:
+- `get` с **таймаутом** (не дождались — исключение);
+- проверить без ожидания через `isDone()`;
+- **отменить** задачу через `cancel(...)`.
 
-</details>
+Исключение из задачи не теряется — оно приходит при вызове `get()`.
 
-<details>
-<summary><b>Q:</b> execute() vs submit()?</summary>
-
-- `execute(Runnable)` — ничего не возвращает.
-- `submit(Callable<V>)` → `Future<V>` с результатом (`submit(Runnable)` тоже есть — Future с null).
-
-**EN:** ExecutorService has a method execute() which does not return a result and can be used to submit Runnables. submit() is used with a Callable to get the result, which comes as a Future.
+**EN:** The result of submit() comes as a Future, and the Future shares the type with the callable. The task runs in a pool thread while the caller continues. get() is a blocking method, which can be a problem: a timeout may be an option, or we can check if a task is finished by using isDone(), and finally tasks can be cancelled using cancel(boolean mayInterruptIfRunning). An exception thrown in the task is reported when get() is called.
 
 </details>
 
 <details>
-<summary><b>Q:</b> Что такое Future и какие у него методы? / *What is a Future and what methods does it have?*</summary>
+<summary><b>Q:</b> Explain the fork/join framework. What does the framework do and what does the programmer have to do?</summary>
 
-Placeholder для результата асинхронной задачи (тип = тип Callable). `get()` — блокирует до результата; `get(timeout, unit)`; `isDone()`; `cancel(boolean mayInterruptIfRunning)`.
+Fork/join — встроенный **divide and conquer**: большая задача делится (**fork**) на подзадачи, они решаются параллельно, результаты собираются (**join**).
+- Фреймворк: **ForkJoinPool**, обычно столько потоков, сколько **ядер**; сам распределяет задачи (work stealing).
+- Программист: говорит, **как делить** и до какой точки. В методе `compute()`: если задача **меньше порога (THRESHOLD)** — считать напрямую, иначе разделить, запустить подзадачи и объединить результаты через join.
+- Пишут **RecursiveTask** (возвращает результат, напр. сумма) или **RecursiveAction** (без результата, напр. сортировка массива на месте).
 
-**EN:** The result of submit() comes as a Future, and Future shares the type with the callable. get() will block till the task is finished, get() with a timeout is an option, isDone() checks if a task is finished, and tasks can be cancelled using cancel(boolean mayInterruptIfRunning).
+Пример: merge sort — делим массив пополам, сортируем половины параллельно, потом merge.
 
-</details>
-
-<details>
-<summary><b>Q:</b> Почему `future.get()` может быть проблемой и что делать? / *Why can `future.get()` be a problem and what can be done?*</summary>
-
-Блокирует вызывающий поток до завершения задачи (возможно, надолго). Варианты: `get(200, TimeUnit.MILLISECONDS)` (TimeoutException), проверять `isDone()`, отменять `cancel(...)`.
-
-**EN:** get() is a blocking method, which can be a problem. A timeout may be an option (future.get(200, TimeUnit.MILLISECONDS)), or we can check if a task is finished by using isDone(), and finally tasks can be cancelled using cancel(boolean mayInterruptIfRunning).
+**EN:** The fork/join framework has a built-in divide and conquer approach: fork/divide and join/conquer is done by the framework, but we need to tell how, and up to an "ideal" point. The ForkJoinPool is the core of the framework; it has a number of threads, normally equal to the number of cores. In practice either RecursiveAction (returning nothing) or RecursiveTask (returning a result) is used, and the compute method does either the computation or the divide: below the THRESHOLD it computes directly, otherwise it splits into subtasks and combines their results with join.
 
 </details>
 
 <details>
-<summary><b>Q:</b> Что напечатает ExecutorAndCallable (sleep 1 с, return имя потока; main печатает `new Date()+"::"+future.get()`)? / *What does ExecutorAndCallable print?*</summary>
+<summary><b>Q:</b> Explain work stealing. Why does it improve performance?</summary>
 
-Примерно через 1 с: дата + `::pool-1-thread-1` — задача выполнялась в потоке пула, main ждал в `get()`.
+**Work stealing** — способ балансировки нагрузки в ForkJoinPool:
+- у каждого потока своя **двусторонняя очередь** (double-ended queue) задач;
+- поток работает со своей очередью; при **fork** новые подзадачи кладутся в **голову (head)** своей очереди;
+- если своя очередь пуста — поток **крадёт** задачу с **хвоста (tail)** чужой очереди (или берёт из общей очереди пула).
 
-**EN:** After about one second it prints the date followed by "::pool-1-thread-1": the callable returns the name of the pool thread executing it, and get() of the future blocks till the task is finished. **[доп.]**
+Почему хорошо: никто не простаивает, пока у других есть работа (автоматический баланс). Хозяин и «вор» работают с **разных концов** очереди — почти не мешают друг другу (**мало lock contention**), а свой поток продолжает работу со свежими, связанными данными (**locality**).
 
-</details>
-
-<details>
-<summary><b>Q:</b> invokeAll vs invokeAny?</summary>
-
-Оба принимают коллекцию Callable.
-- `invokeAll` — выполняет все, возвращает `List<Future>`.
-- `invokeAny` — возвращает результат одной успешно завершившейся задачи.
-
-**EN:** invokeAny() and invokeAll() are options to submit several Callables. invokeAll() runs all of them and returns a list of Futures, invokeAny() returns the result of one task that completed successfully. **[доп.]**
+**EN:** Each thread has its own double-ended queue and works on tasks in its own queue. If a task forks, new tasks go to the head of its own queue. If a thread runs out of work, it gets a new task either from the tail of another thread's queue or from the general queue (work-stealing algorithm). The way new tasks are pushed and tasks are stolen optimizes locality and minimizes lock contention.
 
 </details>
 
 <details>
-<summary><b>Q:</b> Как сообщается исключение, брошенное внутри call()? / *How is an exception thrown inside call() reported?*</summary>
+<summary><b>Q:</b> What is the role of the threshold (task granularity) in fork/join, and what are the consequences of choosing it badly?</summary>
 
-При `future.get()` оно приходит обёрнутым в `ExecutionException` (поэтому main в примере `throws ExecutionException`).
+**THRESHOLD** — размер, ниже которого задача больше не делится, а считается последовательно. Он определяет, **сколько будет задач** (гранулярность).
+- **Слишком маленький** — огромное число крошечных задач, накладные расходы на создание и планирование задач съедают выигрыш.
+- **Слишком большой** — задач мало, ядра простаивают, плохой баланс. Крайний случай: если весь вход меньше порога (массив из 7 элементов при пороге 1000), параллелизма нет вовсе — только overhead пула.
 
-**EN:** The exception is rethrown by future.get() wrapped in an ExecutionException, which is why main in the example declares throws ExecutionException. **[доп.]**
+Фреймворк «старается», но **хороший выбор деления — задача программиста**.
 
-</details>
-
-<details>
-<summary><b>Q:</b> Что такое fork/join framework, с какой версии Java? / *What is the fork/join framework and since which Java version?*</summary>
-
-Java 1.7. Встроенный **divide and conquer**: fork (разделить) и join (собрать) выполняет фреймворк, но как делить и до какого порога — задаёт программист.
-
-**EN:** Since Java 1.7, the fork/join framework has a built-in divide and conquer approach. fork/divide and join/conquer is done by the framework (but we need to tell how), and up to an "ideal" point.
+**EN:** The THRESHOLD determines how many tasks there will be. If it is too small, the overhead of creating many small tasks dominates; if it is too large, there is little parallelism and poor balancing, and if the whole input is below the threshold the work is simply done sequentially. Generally speaking, fork/join is trying its best, but the really tricky refinements need to come from the programmer.
 
 </details>
 
 <details>
-<summary><b>Q:</b> Сколько потоков у ForkJoinPool и какие задачи он принимает? / *How many threads does a ForkJoinPool have and which tasks does it accept?*</summary>
+<summary><b>Q:</b> Why should join in fork/join make the task wait but not block the thread?</summary>
 
-Обычно = **числу ядер**. Принимает `ForkJoinTask<V>`; на практике — `RecursiveAction` или `RecursiveTask<V>`.
+Родительская задача **должна дождаться** результатов подзадач — без этого нельзя их объединить (это суть join).
 
-**EN:** The ForkJoinPool is the core of the framework; it has a certain number of threads, normally equal to the number of cores. The pool receives tasks which implement ForkJoinTask<V>; in practice either RecursiveAction or RecursiveTask<V> are used.
+Но если бы **поток** при этом просто спал, то при глубокой рекурсии почти все потоки пула стояли бы в ожидании, и работать было бы некому (простой, а в худшем случае — застревание пула). Поэтому поток, выполняющий join, остаётся **доступным для другой работы** — пока ждёт, он может выполнять другие задачи (например, из своей очереди или украденные).
 
-</details>
-
-<details>
-<summary><b>Q:</b> Объясните work-stealing. / *Explain work-stealing.*</summary>
-
-У каждого потока своя **double-ended queue**. Поток берёт задачи из своей очереди; при fork новые задачи кладутся в **head** своей очереди; если своя пуста — крадёт с **tail** чужой очереди (или из общей очереди пула). Оптимизирует locality и минимизирует lock contention.
-
-**EN:** Each thread has its own double-ended queue and works on tasks in its own queue; if a task forks, new tasks go to the head of its own queue. If there is nothing left, it gets tasks from the tail of other queues or the general queue (work-stealing algorithm). The way new tasks are pushed and tasks are stolen optimizes locality and minimizes lock contention.
+**EN:** The join makes the task wait for results, which is essential for it to work. But that join should not block a thread: the thread should still be available to do some work while it is executing a join. Otherwise, with recursive splitting, most pool threads would just sit waiting and the cores would be idle.
 
 </details>
 
 <details>
-<summary><b>Q:</b> RecursiveAction vs RecursiveTask<V>?</summary>
+<summary><b>Q:</b> ExecutorService vs fork/join: what is the difference and when to use which?</summary>
 
-Оба переопределяют `compute()`.
-- RecursiveAction — `void compute()`, без результата (напр. сортировка на месте).
-- RecursiveTask<V> — `V compute()`, возвращает результат (напр. сумма).
+- **ExecutorService** — общий пул для **независимых** задач: отдаём Runnable/Callable, получаем Future. Задачи лежат в общей очереди.
+- **Fork/join** — для **рекурсивно делимых** задач (divide and conquer): задачи сами порождают подзадачи и ждут их через join; пул с work stealing **дополнительно балансирует** нагрузку.
 
-**EN:** In practice, either RecursiveAction (returning nothing) or RecursiveTask<V> (returning a result of type V) are used to write tasks. In both we need to overwrite the compute method; in RecursiveTask, compute needs to return a result of type V.
+Когда что: много отдельных задач (запросы, файлы) — ExecutorService; одна большая задача, которую можно делить пополам (сумма, сортировка большого массива) — fork/join.
 
-</details>
-
-<details>
-<summary><b>Q:</b> Типичная структура compute()? / *What is the typical structure of compute()?*</summary>
-
-```java
-if (size <= THRESHOLD) return computeDirectly();
-else { split into subtasks; invokeAll(...) / fork(); combine results via join(); }
-```
-
-**EN:** The compute method does either the computation or does the divide: if the task is below the THRESHOLD it is computed directly, otherwise it is split into subtasks, they are invoked, and the results are combined with join.
+**EN:** An ExecutorService allows easier execution of tasks: it holds a pool of threads and distributes submitted Runnables and Callables to them. The fork/join framework is built for divide and conquer: tasks split themselves into subtasks and join their results, and the ForkJoinPool with work stealing can also do some balancing of the load.
 
 </details>
 
 <details>
-<summary><b>Q:</b> В SortTask: где происходит merge? / *In SortTask, where is the merge?*</summary>
+<summary><b>Q:</b> Explain the producer–consumer situation. What is a bounded buffer and why is it needed?</summary>
 
-Сразу после `invokeAll(left, right)` в той же `compute()`: invokeAll ждёт обе половины, затем `merge(lo, mid, hi)`. Так на каждом уровне рекурсии.
+**Producer–consumer**: один поток производит данные, другой их потребляет (как `cat file | grep x`). Скорости у них **разные и непостоянные**, поэтому между ними нужен **буфер**.
 
-**EN:** The merge is in the same compute() right after invokeAll(left, right): invokeAll waits for both halves, then merge(lo, mid, hi) is called, at every level of the recursion. **[доп.]**
+Но буфер не должен расти бесконечно (иначе кончится память, если producer быстрее). **Bounded buffer** — буфер с **максимальным размером**:
+- **полный** ⇒ producer останавливается и ждёт;
+- **пустой** ⇒ consumer останавливается и ждёт;
+- в промежутке заполненность колеблется, и **оба потока заняты**.
 
-</details>
-
-<details>
-<summary><b>Q:</b> Почему main в SortTask (массив из 7 элементов, THRESHOLD = 1000) — "не хороший пример"? / *Why is main in SortTask not a good example?*</summary>
-
-7 < 1000 ⇒ сразу `sortSequentially` (Arrays.sort) — никакого параллелизма, только накладные расходы пула.
-
-**EN:** The array has 7 elements, which is below the THRESHOLD of 1000, so compute() immediately sorts sequentially and there is no parallelism, only the overhead of the pool. **[доп.]**
+**EN:** There are many cases in parallel programming where there is a consumer producer situation, like a unix pipe. The speed of the threads may be different and not constant, so you want some buffering, but not a buffer which grows forever. A bounded buffer has a maximum size: if the buffer is full, the producer stops, if it is empty, the consumer stops. In between, it can fluctuate and keep both threads busy.
 
 </details>
 
 <details>
-<summary><b>Q:</b> Что определяет THRESHOLD и как его выбирать? / *What does the THRESHOLD determine and how should it be chosen?*</summary>
+<summary><b>Q:</b> Why must a bounded buffer be thread-safe, and how do producers and consumers wait for each other?</summary>
 
-Порог, ниже которого задача считается последовательно ⇒ определяет число задач. Слишком мал — огромный overhead на создание задач; слишком велик — мало параллелизма/плохой баланс.
+С буфером работают **минимум два потока** одновременно, а может быть несколько producers и consumers ⇒ без синхронизации будут **race conditions** (потерянные элементы, испорченные указатели).
 
-**EN:** The THRESHOLD determines how many tasks there will be. If it is too small, the overhead of creating tasks dominates; if it is too large, there is little parallelism and poor balancing. **[доп.]**
+Устройство: массив + два указателя (начало/конец, по кругу) или двусвязный список. Синхронизация на мониторе:
+- `put`: пока буфер полон — `wait()`; положить; `notifyAll()`;
+- `take`: пока пуст — `wait()`; взять; `notifyAll()`.
 
-</details>
+Важно: условие проверять в **while**, и будить **notifyAll** — `notify` может разбудить «не того» (producer'а при полном буфере), и все застрянут. Готовый вариант — блокирующая очередь `ArrayBlockingQueue`.
 
-<details>
-<summary><b>Q:</b> Блокирует ли `join()` в fork/join поток? / *Does `join()` in fork/join block the thread?*</summary>
-
-Задача ждёт результат (это необходимо), но join **не должен блокировать поток** — поток остаётся доступным для другой работы (может выполнять другие задачи, пока ждёт).
-
-**EN:** The join makes the task wait for results, which is essential for it to work, but that join should not block a thread: the thread should still be available to do some work if it is executing a join.
+**EN:** The buffer can use an array for the list and two pointers for start and end, or a doubly linked list. Whichever way it is implemented, it must be thread safe: at least two threads will read and write, and you could have multiple consumers and/or producers. A producer waits while the buffer is full and a consumer waits while it is empty, and after each change the waiting threads are notified (notifyAll with a while check). ArrayBlockingQueue is a bounded blocking queue: put() blocks while it is full and take() blocks while it is empty.
 
 </details>
 
 <details>
-<summary><b>Q:</b> Решает ли fork/join всю балансировку нагрузки автоматически? / *Does fork/join solve all load balancing automatically?*</summary>
+<summary><b>Q:</b> What is a semaphore, and how does it differ from a lock or mutex?</summary>
 
-Нет — фреймворк "старается", но тонкие улучшения (умное деление, как в классе Applyer из доков RecursiveAction) — задача программиста.
+**Semaphore** — счётчик разрешений (permits). Поток делает `acquire()` (занять разрешение; если нет свободных — ждать) и `release()` (вернуть). Значит, в критическую секцию одновременно проходят **до x потоков** — например, **пул соединений** на x соединений.
 
-**EN:** No. Generally speaking, fork/join is trying its best, but the really tricky refinements need to come from the programmer, as in the Applyer class with a more intelligent load algorithm.
+- **Lock** пускает ровно **один** поток. **Mutex** (mutual exclusion) — то же самое; отдельного класса в Java нет, его роль играет **Semaphore(1)**. В Java lock и mutex по сути не отличаются; в C mutex может быть **общесистемным** (между процессами).
+- У семафора **нет владельца** — `release()` может сделать другой поток; lock отпускает только захвативший поток.
+- Семафоры и мьютексы изначально — конструкции **уровня ОС** для синхронизации **процессов**.
 
-</details>
-
-<details>
-<summary><b>Q:</b> Что такое bounded buffer и зачем? / *What is a bounded buffer and why is it needed?*</summary>
-
-Буфер с максимальным размером между producer и consumer (как `cat file | grep x`): скорости разные и непостоянны, буфер сглаживает, но не растёт бесконечно. Полный ⇒ producer ждёт; пустой ⇒ consumer ждёт.
-
-**EN:** In a consumer producer situation, like a unix pipe, the speed of the threads may be different and not constant, so you want some buffering, but not a buffer which grows forever. A bounded buffer has a maximum size: if the buffer is full, the producer stops, if it is empty, the consumer stops, and in between it can keep both threads busy.
-
-</details>
-
-<details>
-<summary><b>Q:</b> Как реализовать bounded buffer и какое требование обязательно? / *How can a bounded buffer be implemented and what is the mandatory requirement?*</summary>
-
-Массив + два указателя (start/end, кольцевой буфер) или двусвязный список. Обязательно **thread-safe** (минимум 2 потока, возможно несколько producers/consumers): synchronized + `while(full) wait()` / `while(empty) wait()` + `notifyAll()`. Готовый вариант — `ArrayBlockingQueue` (`put/take`).
-
-**EN:** It can use an array for the list and two pointers for start and end, or a doubly linked list. Whichever way it is implemented, it must be thread safe: at least two threads will read and write, and you could have multiple consumers and/or producers.
-
-</details>
-
-<details>
-<summary><b>Q:</b> В bounded buffer используют `notify()` вместо `notifyAll()` при нескольких producers и consumers. Чем опасно? / *What is the danger of using `notify()` instead of `notifyAll()` with several producers and consumers?*</summary>
-
-notify будит один произвольный поток — может разбудить "не того" (producer'а, когда буфер полон), тот снова уснёт, а нужный поток не проснётся ⇒ все могут застрять. notifyAll + while-проверка безопаснее.
-
-**EN:** notify() wakes up one arbitrary thread, which may be the wrong kind (a producer when the buffer is full); it goes back to waiting and the thread that could proceed is never woken, so all threads can get stuck. notifyAll() with a while check is safe. **[доп.]**
-
-</details>
-
-<details>
-<summary><b>Q:</b> Что такое Semaphore в Java? / *What is a Semaphore in Java?*</summary>
-
-Инициализируется числом permits. `acquire()` — занять (если нет — ждать), `release()` — вернуть. Пускает до x потоков одновременно в critical section (пример: connection pool).
-
-**EN:** In Java, there is a Semaphore class; it can be initialized with a number and threads can then acquire from the semaphore. This will work for up to x threads, more will have to wait until another one does a release. It behaves a bit like a lock, but it allows more than one thread in the critical section, like a connection pool.
-
-</details>
-
-<details>
-<summary><b>Q:</b> Есть ли класс Mutex в Java? Lock vs mutex? / *Is there a Mutex class in Java? Lock vs mutex?*</summary>
-
-Нет: mutex (mutual exclusion) = **Semaphore(1)**. В Java разницы между lock и mutex по сути нет; в C mutex может быть system-wide, разделяемым между процессами.
-
-**EN:** There is no mutex (mutual exclusion, also called a mutex semaphore) class in Java; a semaphore with capacity 1 does the job. There seems to be no difference between a lock and a mutex for Java, but in C you can use a system wide mutex, shared between processes.
-
-</details>
-
-<details>
-<summary><b>Q:</b> Semaphore vs lock — в чём отличие? / *Semaphore vs lock, what is the difference?*</summary>
-
-- Semaphore допускает **больше одного** потока; у него нет владельца (release может сделать другой поток).
-- Lock — ровно один владелец; ReentrantLock отпускает только захвативший поток.
-
-**EN:** A semaphore behaves a bit like a lock, but it allows more than one thread in the critical section. It also has no owner, so another thread may release it, while a ReentrantLock is released only by the thread that acquired it.
-
-</details>
-
-<details>
-<summary><b>Q:</b> На каком уровне изначально существуют semaphores и mutexes? / *On which level do semaphores and mutexes originally exist?*</summary>
-
-На уровне **ОС** — для синхронизации процессов. В Java-потоках менее актуальны, но существуют.
-
-**EN:** Semaphores and mutexes are constructs on OS level; they can be used to synchronize processes (not threads). So they are not that relevant for Java threads, but they exist and you might come across the names.
+**EN:** In Java, there is a Semaphore class: it is initialized with a number, threads acquire from it, and this works for up to x threads; more have to wait until another one does a release. It behaves a bit like a lock, but it allows more than one thread in the critical section, like a connection pool. There is no mutex (mutual exclusion) class in Java; a semaphore with capacity 1 does the job, and there seems to be no difference between a lock and a mutex in Java, but in C you can use a system-wide mutex shared between processes. Semaphores and mutexes are constructs mainly used on OS level, to synchronize processes.
 
 </details>

@@ -32,6 +32,11 @@
   - EN: *However, threading is still an appropriate model if you want to run multiple I/O-bound tasks simultaneously.*
 - Важная формулировка: документация говорит «only one thread can **execute Python code** at once» (только один поток может *выполнять Python-код*), а **не** «only one thread at a time can **run**» (только один поток может *работать*). Поток, который ждёт ввода-вывода (сеть, диск, `time.sleep`), **отпускает GIL**, и в это время другой поток выполняет Python-код.
   - EN: *Notice the documentation says "only one thread can execute Python code at once", it doesn't say "only one thread at a time can run".*
+
+<svg class="bd" viewBox="0 0 620 190" width="620" role="img" aria-label="GIL: потоки по очереди выполняют Python-код, ожидания I/O перекрываются"><text class="tb" x="10" y="57">T1</text><text class="tb" x="10" y="97">T2</text><text class="tb" x="10" y="137">T3</text><rect class="box" x="60" y="40" width="60" height="24"/><line class="dash" x1="120" y1="52" x2="280" y2="52"/><rect class="box" x="280" y="40" width="40" height="24"/><rect class="box" x="120" y="80" width="60" height="24"/><line class="dash" x1="180" y1="92" x2="340" y2="92"/><rect class="box" x="340" y="80" width="40" height="24"/><rect class="box" x="180" y="120" width="60" height="24"/><line class="dash" x1="240" y1="132" x2="400" y2="132"/><rect class="box" x="400" y="120" width="40" height="24"/><line class="arr" x1="60" y1="170" x2="450" y2="170"/><text class="ts" x="455" y="174">время</text><rect class="box" x="470" y="40" width="26" height="16"/><text class="ts" x="502" y="53">держит GIL</text><line class="dash" x1="470" y1="85" x2="496" y2="85"/><text class="ts" x="502" y="89">ждёт I/O,</text><text class="ts" x="502" y="105">GIL свободен</text><text class="ts" x="60" y="25">синие участки никогда не перекрываются</text></svg>
+
+*Рис.: GIL отдаётся на время ожидания ввода-вывода, поэтому ожидания потоков перекрываются, а Python-код выполняется строго по очереди. Источник: своя схема*
+
 - **[доп.]** GIL — это особенность реализации **CPython**, а не языка (в Jython, IronPython GIL нет). Начиная с **Python 3.13** есть экспериментальная **сборка без GIL** (free-threaded, PEP 703, `python3.13t`), в 3.14 она официально поддерживается, но не является сборкой по умолчанию. Библиотеки на C (NumPy и др.) могут отпускать GIL во время тяжёлых вычислений.
 
 ## 3. Задачи, ограниченные процессором и вводом-выводом (CPU-bound vs I/O-bound)
@@ -41,7 +46,17 @@
 - **Ограниченные процессором** (CPU-bound): ограничивает процессор (вычисления). До сих пор в курсе (Java, OpenMP) мы рассматривали в основном такие задачи. Для них **многопоточность на разных ядрах необходима**.
   - EN: *Notice that we discussed so far CPU-Bound tasks. For them, multi-threading on different cores/CPUs is essential.*
 - **Диаграмма (слайд 4), последовательно:** CPU Processing → Request 1 (I/O Waiting) → CPU → Request 2 → CPU → Request 3 → CPU. Процессор работает короткими кусками, а большую часть времени **простаивает в ожидании ввода-вывода**.
+
+![Последовательные запросы: CPU простаивает во время ожидания](img/11/io-bound-sequential.png)
+
+*Рис.: без потоков каждый запрос ждёт окончания предыдущего, процессор (синие) почти всё время простаивает. Источник: слайды session11.pdf, с. 4 (из realpython.com/python-concurrency)*
+
 - **Диаграмма (слайд 5), с потоками:** потоки Thread 1, 2, 3 по очереди ненадолго занимают процессор и отправляют свои запросы. **Ожидания Request 1/2/3 перекрываются во времени**, после ответа каждый поток коротко обрабатывает результат. Общее время ≈ одно ожидание, а не сумма. Участки работы процессора при этом **не** параллельны, они идут по очереди, но для задач, ограниченных вводом-выводом, это и не нужно.
+
+![Потоки: ожидания запросов перекрываются](img/11/io-bound-threads.png)
+
+*Рис.: потоки по очереди отправляют запросы, ожидания (красные) идут одновременно, общее время сокращается. Источник: слайды session11.pdf, с. 5 (из realpython.com/python-concurrency)*
+
 
 ## 4. Пример: загрузка сайтов последовательно и с потоками
 
@@ -116,6 +131,11 @@ if __name__ == "__main__":
 Что изменилось:
 - `download_all_sites` использует **`ThreadPoolExecutor(max_workers=5)`**: пул из 5 потоков **асинхронно** выполняет `download_site` для каждого URL через `executor.map`.
   - EN: *We changed download_all_sites to use a ThreadPoolExecutor to execute the download_site function asynchronously.*
+
+<svg class="bd" viewBox="0 0 600 170" width="600" role="img" aria-label="ThreadPoolExecutor: 160 задач раздаются 5 потокам"><rect class="box2" x="10" y="60" width="140" height="50"/><text class="tb tc" x="80" y="82">160 URL</text><text class="ts tc" x="80" y="100">задачи из map</text><line class="arr" x1="150" y1="85" x2="226" y2="22"/><rect class="box" x="230" y="10" width="140" height="24"/><text class="ts" x="238" y="26">поток 1 (Session)</text><line class="arr" x1="370" y1="22" x2="436" y2="85"/><line class="arr" x1="150" y1="85" x2="226" y2="53"/><rect class="box" x="230" y="41" width="140" height="24"/><text class="ts" x="238" y="57">поток 2 (Session)</text><line class="arr" x1="370" y1="53" x2="436" y2="85"/><line class="arr" x1="150" y1="85" x2="226" y2="84"/><rect class="box" x="230" y="72" width="140" height="24"/><text class="ts" x="238" y="88">поток 3 (Session)</text><line class="arr" x1="370" y1="84" x2="436" y2="85"/><line class="arr" x1="150" y1="85" x2="226" y2="115"/><rect class="box" x="230" y="103" width="140" height="24"/><text class="ts" x="238" y="119">поток 4 (Session)</text><line class="arr" x1="370" y1="115" x2="436" y2="85"/><line class="arr" x1="150" y1="85" x2="226" y2="146"/><rect class="box" x="230" y="134" width="140" height="24"/><text class="ts" x="238" y="150">поток 5 (Session)</text><line class="arr" x1="370" y1="146" x2="436" y2="85"/><rect class="box3" x="440" y="60" width="150" height="50"/><text class="tb tc" x="515" y="82">сайты</text><text class="ts tc" x="515" y="100">ожидания сети</text></svg>
+
+*Рис.: executor.map раздаёт 160 URL пяти потокам пула, у каждого потока своя сессия через threading.local. Источник: своя схема*
+
 - **Каждому потоку нужна своя сессия**: `requests.Session` **не потокобезопасна** (not thread-safe). Поэтому используется `threading.local()` — **локальное хранилище потока** (thread-local storage): у каждого потока свой атрибут `thread_local.session`, он создаётся лениво при первом вызове в этом потоке. Итого 5 сессий, а не 160 и не одна общая.
   - EN: *We need a session for each call.*
 - `with ... as executor:` — **менеджер контекста** (context manager): при выходе из блока он ждёт завершения всех задач (`executor.shutdown(wait=True)`).
@@ -172,6 +192,11 @@ if __name__ == "__main__":
 - 5000 задач по 100 увеличений счётчика, ожидаемо **500 000**.
 - Обычно так и выходит, **но не всегда**: `counter += 1` **не атомарно**. **[доп.]** Это несколько инструкций байт-кода (загрузка, сложение, сохранение). Интерпретатор может переключиться на другой поток между загрузкой и сохранением, и тогда обновление теряется (lost update). GIL защищает внутренности интерпретатора, а **не** ваши составные операции.
   - EN: *This will mostly work (i. e. produce 500,000), but not always, since the increment is not atomic (it seems Python version plays a role). Race conditions can occur as in Java.*
+
+<svg class="bd" viewBox="0 0 560 270" width="560" role="img" aria-label="Потерянное обновление при counter += 1 в двух потоках"><text class="tb tc" x="110" y="22">Поток A</text><text class="tb tc" x="310" y="22">Поток B</text><text class="tb tc" x="480" y="22">counter</text><line class="arr" x1="8" y1="36" x2="8" y2="222"/><rect class="box" x="20" y="40" width="180" height="28"/><text class="t" x="30" y="59">LOAD counter → 5</text><text class="t tc" x="480" y="59">5</text><rect class="box2" x="220" y="76" width="180" height="28"/><text class="t" x="230" y="95">LOAD counter → 5</text><text class="t tc" x="480" y="95">5</text><rect class="box" x="20" y="112" width="180" height="28"/><text class="t" x="30" y="131">ADD → 6</text><rect class="box" x="20" y="148" width="180" height="28"/><text class="t" x="30" y="167">STORE 6</text><text class="t tc" x="480" y="167">6</text><rect class="box2" x="220" y="184" width="180" height="28"/><text class="t" x="230" y="203">ADD → 6, STORE 6</text><rect class="hl" x="455" y="184" width="50" height="28"/><text class="tr tc" x="480" y="203">6</text><text class="tr" x="20" y="252">два «+1», а counter вырос только на 1 (lost update)</text></svg>
+
+*Рис.: переключение потоков между LOAD и STORE теряет одно увеличение счётчика. Источник: своя схема*
+
 - «It seems Python version plays a role» (похоже, играет роль версия Python): **[доп.]** в новых версиях CPython (3.10+) поток переключается реже и только в определённых точках, поэтому гонка проявляется редко, но **гарантии нет**, а в сборке без GIL она проявится заметно чаще.
 - `global counter` нужен, чтобы присваивать значение глобальной переменной внутри функции.
 
@@ -298,6 +323,11 @@ EN: *There is also a ThreadPool class as opposed to a ThreadPoolExecutor:*
   - EN: *It uses multiple processes which run in parallel. Uses processes, not threads.*
 - Для **каждого процесса нужен новый интерпретатор Python** (**[доп.]** у каждого свой GIL, поэтому GIL не мешает).
   - EN: *Needs a new python interpreter for each process.*
+
+<svg class="bd" viewBox="0 0 620 225" width="620" role="img" aria-label="threading: один интерпретатор и один GIL; multiprocessing: у каждого процесса свой интерпретатор и GIL"><text class="tb" x="10" y="20">threading</text><rect class="box2" x="10" y="30" width="280" height="150"/><text class="ts" x="20" y="48">1 процесс, 1 интерпретатор</text><rect class="hl" x="120" y="60" width="60" height="26"/><text class="tb tc" x="150" y="78">GIL</text><rect class="box" x="30" y="110" width="70" height="30"/><text class="t tc" x="65" y="130">T1</text><rect class="box" x="115" y="110" width="70" height="30"/><text class="t tc" x="150" y="130">T2</text><rect class="box" x="200" y="110" width="70" height="30"/><text class="t tc" x="235" y="130">T3</text><text class="ts" x="20" y="170">общая память</text><text class="ts" x="10" y="205">Python-код: 1 поток за раз</text><text class="tb" x="320" y="20">multiprocessing</text><rect class="box3" x="320" y="30" width="90" height="150"/><text class="t tc" x="365" y="50">процесс 1</text><text class="ts tc" x="365" y="68">свой Python</text><rect class="hl" x="340" y="82" width="50" height="26"/><text class="tb tc" x="365" y="100">GIL</text><rect class="box" x="335" y="118" width="60" height="24"/><text class="ts tc" x="365" y="134">поток</text><text class="ts tc" x="365" y="170">своя память</text><rect class="box3" x="420" y="30" width="90" height="150"/><text class="t tc" x="465" y="50">процесс 2</text><text class="ts tc" x="465" y="68">свой Python</text><rect class="hl" x="440" y="82" width="50" height="26"/><text class="tb tc" x="465" y="100">GIL</text><rect class="box" x="435" y="118" width="60" height="24"/><text class="ts tc" x="465" y="134">поток</text><text class="ts tc" x="465" y="170">своя память</text><rect class="box3" x="520" y="30" width="90" height="150"/><text class="t tc" x="565" y="50">процесс 3</text><text class="ts tc" x="565" y="68">свой Python</text><rect class="hl" x="540" y="82" width="50" height="26"/><text class="tb tc" x="565" y="100">GIL</text><rect class="box" x="535" y="118" width="60" height="24"/><text class="ts tc" x="565" y="134">поток</text><text class="ts tc" x="565" y="170">своя память</text><text class="ts" x="320" y="205">настоящий параллелизм на разных ядрах</text></svg>
+
+*Рис.: потоки делят один интерпретатор и один GIL, а процессы имеют каждый свой интерпретатор, GIL и память. Источник: своя схема*
+
 - API **очень похож** на threading (`Process(target=..., args=...)`, `start`, `join`).
   - EN: *The API is very similar to threading.*
 
@@ -379,6 +409,11 @@ if __name__ == "__main__":
   ```
   Вывод: `Hello world!` **дважды** — родительский и дочерний процессы независимо выполняют всё после `fork()`.
   - EN: *The child and parent will execute every line of code after the fork (each separately).*
+
+<svg class="bd" viewBox="0 0 560 210" width="560" role="img" aria-label="fork создаёт копию процесса, обе копии выполняют код после fork"><rect class="box" x="10" y="80" width="130" height="40"/><text class="t tc" x="75" y="105">процесс</text><line class="ln" x1="140" y1="100" x2="210" y2="100"/><text class="tb tc" x="175" y="92">fork()</text><line class="arr" x1="210" y1="100" x2="296" y2="52"/><line class="arr" x1="210" y1="100" x2="296" y2="148"/><rect class="box" x="300" y="28" width="250" height="44"/><text class="tb" x="310" y="46">родитель</text><text class="ts" x="310" y="64">printf → Hello world!</text><rect class="box3" x="300" y="126" width="250" height="44"/><text class="tb" x="310" y="144">потомок (копия памяти)</text><text class="ts" x="310" y="162">printf → Hello world!</text><text class="ts" x="10" y="198">после fork память у копий независима (copy-on-write)</text></svg>
+
+*Рис.: после fork() родитель и потомок независимо выполняют остаток программы, поэтому строка печатается дважды. Источник: своя схема*
+
 - **[доп.]** `fork` — способ запуска (start method) по умолчанию только на Linux (и в Python 3.14 там его заменил `forkserver`). На Windows `fork` нет, а на macOS по умолчанию используется **`spawn`**: запускается чистый интерпретатор и импортирует модуль. После `fork` копии памяти независимы (копирование при записи, copy-on-write), изменения в дочернем процессе родитель не видит.
 
 ## 12. Итоги (summary, со слайда)

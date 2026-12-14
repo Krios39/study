@@ -2,7 +2,7 @@
 
 Всё в одном файле: [concurrent_exam.html](concurrent_exam.html)
 
-Слайды: `slides/` · код с лекций: `code/` (Python: `code/python1/`, `code/asyncio/`)
+Слайды: `slides/` · код с лекций: `code/` (Python: `code/python1/`, `code/asyncio/`, Scala: `code/scalademo3/`)
 
 | # | Лекция | Выжимка | Карточки |
 |---|---|---|---|
@@ -19,5 +19,9 @@
 | 10 | OpenCL II | [lectures/10](lectures/10_opencl-2.md) | [cards/10](cards/10_opencl-2.md) |
 | 11 | Python I (threads, multiprocessing, GIL) | [lectures/11](lectures/11_python-1.md) | [cards/11](cards/11_python-1.md) |
 | 12 | Python II: asyncio (слайды session15.pdf) | [lectures/12](lectures/12_python-2-asyncio.md) | [cards/12](cards/12_python-2-asyncio.md) |
+| 13 | Scala and Akka (слайды session12.pdf) | [lectures/13](lectures/13_scala-akka.md) | [cards/13](cards/13_scala-akka.md) |
+| 14 | Rust (слайды session-rust.pdf) | [lectures/14](lectures/14_rust.md) | [cards/14](cards/14_rust.md) |
+| 15 | Overview and Summary: итоги курса, fork(), MPI, акторы, Spark, Hadoop (слайды session14.pdf) | [lectures/15](lectures/15_overview-summary.md) | [cards/15](cards/15_overview-summary.md) |
+| 16 | Сравнение всех языков курса: модели и инструменты конкурентности | [lectures/16](lectures/16_comparison.md) | — |
 
 Пометки «[доп.]» / «уточнение» — дополнения не со слайдов.

@@ -14,6 +14,11 @@
   - EN: *In a multi-tasking system, the OS also controls assignment of processes to processors/cores, and the time slices they execute (pre-emptive multi-tasking).*
 - **Поток** (thread) — поток выполнения внутри процесса. Потоки **разделяют память (кучу, heap)**, но у каждого свой **счётчик команд (program counter), стек (stack) и локальные переменные**. Пример пользы: текстовый редактор не блокируется во время подготовки к печати.
   - EN: *Within a process, there can be separate threads acting in parallel. Threads share memory, but have separate program counter, program stack, and local variables.*
+
+<svg class="bd" viewBox="0 0 600 210" width="600" role="img" aria-label="Процессы и потоки: общая куча, свои стеки"><rect class="dash" x="10" y="10" width="380" height="190" rx="8"/><text class="tb" x="20" y="31">Процесс A (своя память)</text><rect class="box2" x="25" y="42" width="350" height="36" rx="4"/><text class="t tc" x="200" y="65">Куча (heap) — общая для потоков</text><rect class="box3" x="25" y="95" width="110" height="95" rx="4"/><text class="tb tc" x="80" y="115">Поток 1</text><text class="ts tc" x="80" y="140">PC</text><text class="ts tc" x="80" y="158">стек</text><text class="ts tc" x="80" y="176">лок. переменные</text><rect class="box3" x="145" y="95" width="110" height="95" rx="4"/><text class="tb tc" x="200" y="115">Поток 2</text><text class="ts tc" x="200" y="140">PC</text><text class="ts tc" x="200" y="158">стек</text><text class="ts tc" x="200" y="176">лок. переменные</text><rect class="box3" x="265" y="95" width="110" height="95" rx="4"/><text class="tb tc" x="320" y="115">Поток 3</text><text class="ts tc" x="320" y="140">PC</text><text class="ts tc" x="320" y="158">стек</text><text class="ts tc" x="320" y="176">лок. переменные</text><rect class="dash" x="410" y="10" width="180" height="190" rx="8"/><text class="tb" x="420" y="31">Процесс B</text><rect class="box2" x="425" y="42" width="150" height="36" rx="4"/><text class="t tc" x="500" y="65">своя куча</text><rect class="box3" x="425" y="95" width="150" height="95" rx="4"/><text class="tb tc" x="500" y="115">Поток main</text><text class="ts tc" x="500" y="140">PC</text><text class="ts tc" x="500" y="158">стек</text><text class="ts tc" x="500" y="176">лок. переменные</text></svg>
+
+*Рис.: внутри процесса потоки делят кучу, но у каждого свои PC и стек; процессы друг от друга изолированы. Источник: своя схема*
+
 - Java использует потоки ОС (с Java 1.2; до этого — «зелёные потоки», green threads).
   - EN: *An OS can support threads, and Java makes use of that support (from Java 1.2, before that "green threads" were used).*
 - Обычная программа: поток `main` (`Thread.currentThread().getName()` → `main`), но `ps -eLf` показывает **много потоков** — их создаёт JVM.
@@ -61,6 +66,11 @@ EN: *In Java 8, we can use a functional syntax, a lambda expression.*
 - **Blocked** (заблокирован): ожидание **монитора объекта** (object monitor), т.е. входа в synchronized → возврат, когда блокировка монитора получена.
   - EN: *If a thread cannot obtain a monitor, it goes into blocked state.*
 
+![Диаграмма состояний потока Java](img/04/thread-states.png)
+
+*Рис.: New → Runnable → Terminated; из Runnable поток уходит в Timed Waiting, Waiting или Blocked и возвращается обратно. Источник: слайды session4.pdf, с. 14 (Baeldung)*
+
+
 ## Недетерминированность (non-determinism)
 
 - Thread3: main и поток печатают по 4 строки с `sleep(100)` — порядок **разный от запуска к запуску**. **Недетерминированность** (non-determinism) — важный «побочный эффект» параллелизма, она сильно усложняет программирование.
@@ -71,6 +81,11 @@ EN: *In Java 8, we can use a functional syntax, a lambda expression.*
 CounterMain: 4 потока × 10 000 `++count` на общем `Counter` ⇒ результат, например, **37014 вместо 40000**.
 - `++count` **не атомарна**: это чтение–изменение–запись, т.е. `newvar = count + 1; count = newvar;` — выполнения потоков «перекрываются», и инкременты теряются (**потерянное обновление**, lost update).
   - EN: *The ++count is not atomic - executions can "overlap". More obvious if we write newvar=count+1;count=newvar;*
+
+<svg class="bd" viewBox="0 0 520 250" width="520" role="img" aria-label="Потерянное обновление при ++count"><text class="tb tc" x="110" y="30">Поток 1</text><text class="tb tc" x="260" y="30">count</text><text class="tb tc" x="410" y="30">Поток 2</text><line class="arr" x1="14" y1="45" x2="14" y2="195"/><text class="ts" x="6" y="215">время</text><rect class="box" x="30" y="45" width="160" height="28" rx="4"/><text class="t tc" x="110" y="64">read: 5</text><text class="t tc" x="260" y="64">5</text><rect class="box" x="330" y="85" width="160" height="28" rx="4"/><text class="t tc" x="410" y="104">read: 5</text><text class="t tc" x="260" y="104">5</text><rect class="box2" x="30" y="125" width="160" height="28" rx="4"/><text class="t tc" x="110" y="144">write 5+1 = 6</text><text class="t tc" x="260" y="144">6</text><rect class="box2" x="330" y="165" width="160" height="28" rx="4"/><text class="t tc" x="410" y="184">write 5+1 = 6</text><text class="tr tc" x="260" y="184">6</text><text class="tr tc" x="280" y="235">ожидали 7, получили 6: инкремент потерян</text></svg>
+
+*Рис.: оба потока прочитали 5 до того, как кто-то записал результат, поэтому одна запись затирает другую (lost update). Источник: своя схема*
+
 - **Состояние гонки** (race condition) — результат программы зависит от порядка выполнения инструкций (расписания), который мы не контролируем.
   - EN: *Race condition: The result of a program depends on the execution schedule of the statements (which we do not control).*
 - (Общие термины, кратко) **Атомарная** (atomic) операция выполняется целиком, другие потоки не видят промежуточного состояния. **Критическая секция** (critical section) — участок кода с доступом к общим данным, который одновременно может выполнять только один поток. **Взаимное исключение** (mutual exclusion) — гарантия этого (synchronized, Lock).
@@ -85,10 +100,20 @@ public void incrementCount() { synchronized (this) { ++count; } }
   - EN: *Synchronized ensure that only one thread can execute the synchronized method at a time.*
   - EN: *Here, we need to provide a monitor object (this) for synchronization. Only one thread per monitor object can execute this block. In case of a synchronized method, this is implicitly used as monitor object.*
 - Поток, не получивший монитор, переходит в состояние **Blocked**.
+
+<svg class="bd" viewBox="0 0 560 150" width="560" role="img" aria-label="synchronized: второй поток ждёт монитор в состоянии Blocked"><text class="tb" x="10" y="45">Поток 1</text><rect class="box3" x="80" y="28" width="200" height="26" rx="4"/><text class="ts tc" x="180" y="46">держит монитор: ++count</text><line class="ln" x1="280" y1="41" x2="530" y2="41"/><text class="tb" x="10" y="100">Поток 2</text><rect class="hl" x="80" y="83" width="200" height="26" rx="4"/><text class="ts tc" x="180" y="101">Blocked: ждёт монитор</text><rect class="box3" x="280" y="83" width="200" height="26" rx="4"/><text class="ts tc" x="380" y="101">держит монитор: ++count</text><line class="arr" x1="285" y1="56" x2="285" y2="80"/><text class="ts" x="292" y="72">unlock → lock</text><line class="arr" x1="80" y1="135" x2="545" y2="135"/><text class="ts" x="500" y="128">время</text></svg>
+
+*Рис.: пока поток 1 внутри synchronized, поток 2 стоит в Blocked и входит только после освобождения монитора. Источник: своя схема*
+
 - У synchronized есть небольшие накладные расходы, но **при сомнениях лучше его использовать** — проблемы бывают совсем неочевидными.
   - EN: *Synchronized has a slight overhead in execution. It is still advisable to use it if in doubt, there are cases where problems are not obvious at all.*
 - **Переупорядочивание кода** (code reordering, слайд 21): `a=2, flg=false`; Thread1: `a = 1; flg = true;` Thread2: `if (flg) println(a);` — может напечатать **a = 2**: компилятор или процессор могут переставить записи, а без синхронизации нет гарантии видимости.
   - EN: *Thread reordering: the compiler or CPU may reorder independent writes, so without synchronization another thread can see them in a different order.* **[доп.]**
+
+![Пример переупорядочивания кода](img/04/code-reordering.png)
+
+*Рис.: Thread1 пишет a и flg, Thread2 читает их; из-за перестановки записей возможен вывод a = 2. Источник: слайды session4.pdf, с. 21 (logicbig.com)*
+
 - Замечание (код): в CounterMain `getCount()` не synchronized — это работает, т.к. значение читается после `join()` (join обеспечивает видимость).
 
 ## Явная блокировка (explicit locking)
@@ -123,6 +148,11 @@ EN: *An alternative to synchronized is the use of explicit locking.*
   - EN: *Busy waiting can use CPU capacity with no gain. Avoid loops if waiting for another thread.*
 - Следует избегать циклов, ожидающих другой поток. `wait()` переводит поток в состояние **Waiting**, его будит `notify()` / `notifyAll()` — это гораздо экономнее.
   - EN: *wait() puts a thread into Waiting state. It can be "woken up" using notify(). This is much more resource-friendly.*
+
+<svg class="bd" viewBox="0 0 560 140" width="560" role="img" aria-label="Активное ожидание против wait/notify"><text class="tb" x="10" y="42">busy waiting</text><rect class="hl" x="150" y="25" width="380" height="24" rx="4"/><text class="ts tc" x="340" y="42">цикл while (isBusy()): CPU занят впустую</text><text class="tb" x="10" y="97">wait/notify</text><rect class="box3" x="150" y="80" width="40" height="24" rx="4"/><rect class="box" x="190" y="80" width="300" height="24" rx="4"/><text class="ts tc" x="340" y="97">Waiting: CPU свободен</text><rect class="box3" x="490" y="80" width="40" height="24" rx="4"/><text class="ts tc" x="190" y="74">wait()</text><text class="ts tc" x="490" y="74">notify()</text><line class="arr" x1="150" y1="125" x2="545" y2="125"/><text class="ts" x="80" y="129">время</text></svg>
+
+*Рис.: при активном ожидании ядро крутит цикл, а при wait() поток спит до notify() и не тратит CPU. Источник: своя схема*
+
 - `sleep()` похож, но **не освобождает блокировку**; `wait()` освобождает монитор.
   - EN: *sleep() is similar, but it does not release a lock.*
 - (Уточнение API) `wait/notify` вызываются только внутри `synchronized` на том же объекте, иначе `IllegalMonitorStateException`; `wait()` принято вызывать в цикле `while (!condition) wait();` (из-за **ложных пробуждений**, spurious wakeups).
@@ -140,8 +170,18 @@ synchronized (lock) { ready = true; lock.notifyAll(); }
   - EN: *Stack includes information about code executed and local primitive variables. References to objects are always local.*
 - **Куча** (heap): **все объекты**, включая примитивные поля объектов. Любой поток, у которого есть ссылка, может обратиться к объекту. Программа не управляет кучей и стеком.
   - EN: *Objects are all in the heap. Primitive variables inside objects are on the heap as well. As long as it has a reference, a thread can access any object. Heap and stack cannot be controlled by the program.*
+
+![Стеки потоков и общая куча в JVM](img/04/stack-heap.png)
+
+*Рис.: локальные переменные лежат в стеке своего потока, объекты в общей куче; две ссылки из разных стеков могут указывать на один объект. Источник: слайды session4.pdf, с. 30 (jenkov.com)*
+
 - В железе данные могут лежать в регистрах, кэшах, RAM ⇒ проблема: переменная обновлена в кэше одного процессора, а другой поток на другом процессоре читает старое значение из RAM.
   - EN: *This is different from hardware, where data can in registers, cache(s), or main RAM. That can lead to problems: Say a variable is in the cache of a CPU, updated there, then read by another thread on another CPU from RAM.*
+
+![Модель памяти JVM и железо](img/04/jvm-hardware-memory.png)
+
+*Рис.: стеки и куча JVM на деле лежат в регистрах, кэшах CPU и RAM, поэтому разные ядра могут видеть разные значения. Источник: слайды session4.pdf, с. 31 (medium.com/javarevisited)*
+
 - **volatile** — переменная всегда читается из RAM и пишется в RAM ⇒ согласованность (**видимость**). **Не даёт взаимного исключения** (`volatile int count; count++` — всё ещё гонка).
   - EN: *The volatile keyword in Java ensure variables are always taken from RAM, so they are consistent.*
 - **synchronized** — даёт и видимость, и **взаимное исключение** (mutual exclusion).

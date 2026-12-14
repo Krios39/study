@@ -18,6 +18,10 @@
   - EN: *Synchronous programming is a programming model where operations take place sequentially. Operations occur one after the other (not at the same time). Once a phase has been completed and an outcome has been returned, the program moves on to the next phase.*
 - **[доп.]** В асинхронной модели операция, которая ждёт (например, ввода-вывода), не блокирует программу: пока она ждёт, выполняется другая работа.
 
+<svg class="bd" viewBox="0 0 620 195" width="620" role="img" aria-label="sync vs async timeline"><text x="10" y="49" class="tb">sync</text><rect x="100" y="30" width="40" height="28" class="box"/><text x="120" y="49" class="t tc">A</text><rect x="140" y="30" width="120" height="28" class="box2"/><text x="200" y="49" class="ts tc">A ждёт I/O</text><rect x="260" y="30" width="30" height="28" class="box"/><text x="275" y="49" class="t tc">A</text><rect x="290" y="30" width="40" height="28" class="box3"/><text x="310" y="49" class="t tc">B</text><rect x="330" y="30" width="120" height="28" class="box2"/><text x="390" y="49" class="ts tc">B ждёт I/O</text><rect x="450" y="30" width="30" height="28" class="box3"/><text x="465" y="49" class="t tc">B</text><text x="490" y="49" class="ts">конец</text><text x="10" y="119" class="tb">async</text><rect x="100" y="100" width="40" height="28" class="box"/><text x="120" y="119" class="t tc">A</text><rect x="140" y="100" width="40" height="28" class="box3"/><text x="160" y="119" class="t tc">B</text><line x1="180" y1="114" x2="260" y2="114" class="dash"/><rect x="260" y="100" width="30" height="28" class="box"/><text x="275" y="119" class="t tc">A</text><rect x="300" y="100" width="30" height="28" class="box3"/><text x="315" y="119" class="t tc">B</text><text x="340" y="119" class="ts">конец раньше</text><rect x="140" y="134" width="120" height="9" class="box2"/><rect x="180" y="147" width="120" height="9" class="box2"/><text x="310" y="152" class="ts">ожидания A и B перекрываются</text><line x1="100" y1="178" x2="600" y2="178" class="arr"/><text x="560" y="193" class="ts">время</text></svg>
+
+*Рис.: синхронно B ждёт, пока A закончит вместе с ожиданием I/O; асинхронно B работает, пока A ждёт. Источник: своя схема*
+
 ## 2. Зачем нужен asyncio
 
 **Асинхронное программирование** (asynchronous programming) нужно:
@@ -45,6 +49,10 @@ EN: *Examples: Web Scraping, Network Services.*
 - Диаграмма на слайде (вложенные круги): **Concurrency** (Threading, Async IO) — внешний круг, **Parallelism** (Multiprocessing) — внутренний. То есть параллелизм — частный случай конкурентности.
 - **[доп.]** При кооперативной многозадачности задача **сама** отдаёт управление (в точке `await`). В отличие от вытесняющей многозадачности (preemptive multitasking) потоков ОС, где планировщик прерывает поток в любой момент. Поэтому между двумя `await` код сопрограммы выполняется без вмешательства других сопрограмм.
 
+![Конкурентность и параллелизм: вложенные круги](img/12/concurrency-parallelism.png)
+
+*Рис.: параллелизм (multiprocessing) — частный случай конкурентности, куда входят threading и asyncio. Источник: слайды session15.pdf, с. 4*
+
 ## 4. Подпрограмма и сопрограмма (subroutine vs. coroutine)
 
 - «Процедура» (routine) и «подпрограмма» (subroutine) в современном программировании часто означают одно и то же. На слайде: **процедура** — это программа, **подпрограмма** — функция в программе. Процедура содержит подпрограммы.
@@ -57,6 +65,10 @@ EN: *Examples: Web Scraping, Network Services.*
   - EN: *Coroutines are a more generalized form of subroutines. It can be entered, exited, and resumed at many different points.*
 - В **подпрограмму** входят в одной точке, а выходят в другой.
   - EN: *Subroutines are entered at one point and exited at another point.*
+
+<svg class="bd" viewBox="0 0 620 215" width="620" role="img" aria-label="subroutine vs coroutine control flow"><text x="10" y="18" class="tb">Подпрограмма: 1 вход, 1 выход</text><text x="10" y="48" class="ts">caller</text><text x="10" y="80" class="ts">f()</text><rect x="90" y="36" width="80" height="16" class="box"/><line x1="170" y1="52" x2="180" y2="68" class="arr"/><rect x="180" y="70" width="160" height="16" class="box2"/><line x1="340" y1="70" x2="350" y2="54" class="arr"/><text x="350" y="78" class="ts">return</text><rect x="350" y="36" width="120" height="16" class="box"/><text x="10" y="120" class="tb">Сопрограмма: вход, выход и возобновление в разных точках</text><text x="10" y="150" class="ts">caller</text><text x="10" y="182" class="ts">coro</text><rect x="90" y="138" width="60" height="16" class="box"/><line x1="150" y1="154" x2="160" y2="170" class="arr"/><rect x="160" y="172" width="70" height="16" class="box2"/><line x1="230" y1="172" x2="240" y2="156" class="arr"/><rect x="240" y="138" width="60" height="16" class="box"/><line x1="300" y1="154" x2="310" y2="170" class="arr"/><rect x="310" y="172" width="70" height="16" class="box2"/><line x1="380" y1="172" x2="390" y2="156" class="arr"/><rect x="390" y="138" width="60" height="16" class="box"/><line x1="450" y1="154" x2="460" y2="170" class="arr"/><rect x="460" y="172" width="70" height="16" class="box2"/><line x1="530" y1="172" x2="540" y2="156" class="arr"/><rect x="540" y="138" width="60" height="16" class="box"/><text x="195" y="205" class="ts tc">пауза</text><text x="345" y="205" class="ts tc">resume / пауза</text><text x="495" y="205" class="ts tc">return</text></svg>
+
+*Рис.: подпрограмма выполняется целиком до return; сопрограмма много раз отдаёт управление и возобновляется с того же места. Источник: своя схема*
 
 ## 5. Сопрограмма в asyncio (coroutine)
 
@@ -146,6 +158,10 @@ loop.run_until_complete(main())
 - Между `started at` и `finished at` проходит **~2 секунды, а не 3**: ожидания перекрываются.
 - **[доп.]** Если вместо `gather` написать `await custom_coro(1, ...)` и затем `await custom_coro(2, ...)`, получится последовательно, ~3 секунды.
 
+<svg class="bd" viewBox="0 0 560 220" width="560" role="img" aria-label="gather vs sequential await timeline"><text x="10" y="20" class="tb">gather: ~2 с</text><text x="10" y="45" class="ts">coro(1)</text><rect x="130" y="30" width="120" height="22" class="box2"/><text x="190" y="46" class="ts tc">sleep 1</text><text x="258" y="46" class="ts">First</text><text x="10" y="73" class="ts">coro(2)</text><rect x="130" y="58" width="240" height="22" class="box2"/><text x="250" y="74" class="ts tc">sleep 2</text><text x="378" y="74" class="ts">Second</text><text x="10" y="110" class="tb">два await подряд: ~3 с</text><text x="10" y="135" class="ts">coro(1)</text><rect x="130" y="120" width="120" height="22" class="box2"/><text x="190" y="136" class="ts tc">sleep 1</text><text x="10" y="163" class="ts">coro(2)</text><rect x="250" y="148" width="240" height="22" class="box2"/><text x="370" y="164" class="ts tc">sleep 2</text><line x1="130" y1="188" x2="545" y2="188" class="arr"/><line x1="130" y1="184" x2="130" y2="192" class="ln"/><line x1="250" y1="184" x2="250" y2="192" class="ln"/><line x1="370" y1="184" x2="370" y2="192" class="ln"/><line x1="490" y1="184" x2="490" y2="192" class="ln"/><text x="130" y="208" class="ts tc">0</text><text x="250" y="208" class="ts tc">1 с</text><text x="370" y="208" class="ts tc">2 с</text><text x="490" y="208" class="ts tc">3 с</text><line x1="370" y1="28" x2="370" y2="82" class="dash"/></svg>
+
+*Рис.: с gather сон 1 с и сон 2 с идут одновременно (итого около 2 с), подряд — складываются (около 3 с). Источник: своя схема*
+
 ## 6. Цикл событий (event loop)
 
 - **Цикл событий** (event loop) — среда выполнения сопрограмм **в одном потоке**.
@@ -166,6 +182,10 @@ loop.run_until_complete(main())
   ```
 - **[доп.]** Современный способ: `asyncio.run(main())` создаёт новый цикл, выполняет `main()` до конца и закрывает цикл. Все примеры лекции используют старый стиль `get_event_loop()` + `run_until_complete()`. Вызов `get_event_loop()` без запущенного цикла в новых версиях даёт DeprecationWarning, а в Python 3.14 — ошибку.
 - **[доп.]** Принцип работы: цикл хранит очередь готовых задач, по очереди возобновляет их до следующего `await`, а когда выполнять нечего, ждёт событий ввода-вывода или таймеров.
+
+<svg class="bd" viewBox="0 0 600 220" width="600" role="img" aria-label="event loop cycle"><rect x="20" y="20" width="250" height="44" class="box"/><text x="145" y="47" class="t tc">очередь готовых задач</text><rect x="330" y="20" width="250" height="44" class="box3"/><text x="455" y="47" class="t tc">выполнить задачу до await</text><rect x="330" y="150" width="250" height="44" class="box2"/><text x="455" y="177" class="t tc">задача ждёт I/O или таймер</text><rect x="20" y="150" width="250" height="44" class="box"/><text x="145" y="177" class="t tc">событие наступило</text><line x1="270" y1="42" x2="326" y2="42" class="arr"/><line x1="455" y1="64" x2="455" y2="146" class="arr"/><text x="463" y="110" class="ts">await</text><line x1="330" y1="172" x2="274" y2="172" class="arr"/><line x1="145" y1="150" x2="145" y2="68" class="arr"/><text x="153" y="110" class="ts">снова в очередь</text><text x="300" y="214" class="ts tc">всё это крутится в одном потоке</text></svg>
+
+*Рис.: цикл событий берёт готовую задачу, выполняет её до await, а когда событие наступает, возвращает задачу в очередь. Источник: своя схема*
 
 ## 7. Задача (Task)
 
@@ -290,6 +310,10 @@ main(): cancel_me is cancelled now
 - На `await task` управление переходит к задаче: в её `await asyncio.sleep(3600)` выбрасывается `CancelledError`, срабатывают `except` и `finally`.
 - `raise` передаёт `CancelledError` дальше, поэтому `await task` в `main` тоже получает `CancelledError`. **[доп.]** Если бы `cancel_me` «проглотил» исключение (без `raise`), задача завершилась бы нормально и `main` не получил бы исключения.
 
+<svg class="bd" viewBox="0 0 640 200" width="640" role="img" aria-label="task cancel timeline"><text x="10" y="58" class="tb">main</text><text x="10" y="138" class="tb">task</text><rect x="70" y="40" width="90" height="26" class="box"/><text x="115" y="58" class="ts tc">create_task</text><line x1="160" y1="53" x2="320" y2="53" class="dash"/><text x="240" y="45" class="ts tc">sleep(1)</text><rect x="320" y="40" width="110" height="26" class="box"/><text x="375" y="58" class="ts tc">cancel(): True</text><rect x="430" y="40" width="80" height="26" class="box"/><text x="470" y="58" class="ts tc">await task</text><rect x="560" y="40" width="75" height="26" class="hl"/><text x="597" y="58" class="ts tc">except</text><line x1="160" y1="66" x2="168" y2="116" class="arr"/><rect x="170" y="120" width="90" height="26" class="box3"/><text x="215" y="138" class="ts tc">before sleep</text><rect x="260" y="120" width="210" height="26" class="box2"/><text x="365" y="138" class="ts tc">sleep(3600)</text><line x1="505" y1="66" x2="478" y2="116" class="arr-r"/><rect x="470" y="120" width="90" height="26" class="hl"/><text x="515" y="138" class="ts tc">Cancelled</text><line x1="560" y1="120" x2="585" y2="70" class="arr-r"/><text x="590" y="100" class="ts">raise</text><text x="515" y="164" class="ts tc">except, finally</text><text x="320" y="192" class="ts tc">cancel() лишь запрос: ошибка возникает в задаче на её await</text></svg>
+
+*Рис.: ход примера 2 — отмена запрошена в main, CancelledError выброшен в задаче на sleep и через raise вернулся в main. Источник: своя схема*
+
 ## 9. Несколько сопрограмм конкурентно: gather
 
 - Главное преимущество asyncio — можно **выполнять много сопрограмм** (coroutines) **конкурентно**.
@@ -329,6 +353,10 @@ main(): cancel_me is cancelled now
   # create many coroutines
   coros = [task_coro(i) for i in range(10)]
   ```
+
+<svg class="bd" viewBox="0 0 580 160" width="580" role="img" aria-label="gather results order"><rect x="10" y="60" width="160" height="40" class="box"/><text x="90" y="85" class="t tc">gather(c1, c2, c3)</text><rect x="230" y="10" width="160" height="34" class="box2"/><text x="310" y="32" class="ts tc">c1: готова 2-й</text><rect x="230" y="63" width="160" height="34" class="box2"/><text x="310" y="85" class="ts tc">c2: готова 1-й</text><rect x="230" y="116" width="160" height="34" class="box2"/><text x="310" y="138" class="ts tc">c3: готова 3-й</text><line x1="170" y1="75" x2="226" y2="30" class="arr"/><line x1="170" y1="80" x2="226" y2="80" class="arr"/><line x1="170" y1="85" x2="226" y2="130" class="arr"/><line x1="390" y1="30" x2="446" y2="75" class="arr"/><line x1="390" y1="80" x2="446" y2="80" class="arr"/><line x1="390" y1="130" x2="446" y2="85" class="arr"/><rect x="450" y="60" width="120" height="40" class="box3"/><text x="510" y="85" class="t tc">[r1, r2, r3]</text></svg>
+
+*Рис.: gather ждёт все ожидаемые объекты и возвращает результаты в порядке передачи, а не завершения. Источник: своя схема*
 
 ### Future **[доп.: на слайдах только упоминается как результат gather()]**
 - **Future** — объект, представляющий **результат, который появится в будущем** (eventual result) асинхронной операции. Пока операция не завершена, Future «не готов». Когда она завершена, в нём лежит результат или исключение.
