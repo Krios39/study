@@ -1,6 +1,6 @@
 # Design specification: University of Tartu style
 
-A working specification for web pages and demos built in the visual style of the University of Tartu. It combines the rules of the official style guide with the concrete values used in the timetabling demo (`1_semester/algoritmes/project/demo`).
+A working specification for web pages and demos built in the visual style of the University of Tartu. It combines the rules of the official style guide with the concrete values used in the timetabling demo (`C:/projects/kazakhstan-school-timetabling/demo`).
 
 ## Sources
 
